@@ -194,10 +194,8 @@ export default function App() {
     if (activity) openDetail(activity)
   }
 
-  function viewAll(query?: unknown) {
-    // HomePage puede llamar onViewAll desde un onClick (recibe el evento):
-    // solo tomamos la búsqueda si es texto.
-    const text = typeof query === "string" ? query.trim() : ""
+  function viewAll(query?: string) {
+    const text = query?.trim() ?? ""
     navigate(text ? { screen: "allActivities", query: text } : { screen: "allActivities" })
   }
 
@@ -325,14 +323,11 @@ export default function App() {
         />
       ) : screen === "allActivities" ? (
         <AllActivitiesPage
-          // Contrato con el agente de búsqueda: AllActivitiesPage va a aceptar
-          // initialQuery. Se pasa con spread para que compile antes del merge.
           // La key remonta la página si cambia la búsqueda de la URL.
           key={route.screen === "allActivities" ? (route.query ?? "") : ""}
-          {...({
-            initialQuery:
-              route.screen === "allActivities" ? route.query : undefined,
-          } as object)}
+          initialQuery={
+            route.screen === "allActivities" ? route.query : undefined
+          }
           onCategory={showCategory}
           onOpen={openDetail}
           filters={catalogFilters}
