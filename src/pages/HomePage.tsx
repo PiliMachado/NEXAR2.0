@@ -11,7 +11,7 @@ export default function HomePage({
   // Recibe el texto buscado; sin argumento abre todas las actividades.
   onViewAll: (query?: string) => void
   onCategory: (category: string) => void
-  onOpen: (name: string) => void
+  onOpen: (name: string, place?: string) => void
 }) {
   const [query, setQuery] = useState("")
 
@@ -78,7 +78,7 @@ export default function HomePage({
             <HomeActivityCard
               key={activity.id}
               activity={activity}
-              onOpen={() => onOpen(activity.name)}
+              onOpen={() => onOpen(activity.name, activity.place)}
             />
           ))}
         </div>

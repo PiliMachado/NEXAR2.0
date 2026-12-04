@@ -7,8 +7,27 @@ import { type Activity } from "@/types"
 
 /** Ficha de detalle de una actividad (documentada o armada a partir del catálogo). */
 export function buildDetail(activity: Activity): ActivityDetail {
+  const byId = activityDetails.find((detail) => detail.activity.id === activity.id)
+  if (byId) return byId
   const documentedDetail = findActivityDetail(activity.name)
-  if (documentedDetail) return documentedDetail
+  // Misma actividad en otra sede: se reutiliza la descripción de la ficha,
+  // pero con el lugar, horario, costo e institución de esta sede.
+  if (documentedDetail) {
+    const detailCost =
+      activity.cost === "Consultar $" ? "Consultar" : activity.cost
+    return {
+      ...documentedDetail,
+      activity,
+      detailPlace: activity.place,
+      detailSchedule: activity.schedule,
+      detailCost,
+      cta: activity.cost.includes("Consultar")
+        ? "Consultar precio de la actividad"
+        : activity.cost === "Gratis"
+          ? "Quiero participar"
+          : documentedDetail.cta,
+    }
+  }
   return {
     activity,
     description:
@@ -18,7 +37,9 @@ export function buildDetail(activity: Activity): ActivityDetail {
     detailCost: activity.cost === "Consultar $" ? "Consultar" : activity.cost,
     cta: activity.cost.includes("Consultar")
       ? "Consultar precio de la actividad"
-      : "Contratar actividad",
+      : activity.cost === "Gratis"
+        ? "Quiero participar"
+        : "Contratar actividad",
   }
 }
 
@@ -62,8 +83,15 @@ export function findDetailBySlug(slug: string): ActivityDetail | null {
   return activity ? buildDetail(activity) : null
 }
 
-export function findActivityByName(name: string) {
+export function findActivityByName(name: string, place?: string) {
+  // Si se conoce la sede, se prioriza la actividad de esa sede.
+  const samePlace = place
+    ? routableActivities.find(
+        (item) => item.name === name && item.place === place,
+      )
+    : undefined
   return (
+    samePlace ??
     findActivityDetail(name)?.activity ??
     catalogActivities.find((item) => item.name === name) ??
     null

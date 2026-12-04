@@ -189,8 +189,8 @@ export default function App() {
     navigate({ screen: "detail", slug: activitySlug(detail.activity) })
   }
 
-  function openDetailByName(name: string) {
-    const activity = findActivityByName(name)
+  function openDetailByName(name: string, place?: string) {
+    const activity = findActivityByName(name, place)
     if (activity) openDetail(activity)
   }
 
