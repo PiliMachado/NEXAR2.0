@@ -198,7 +198,8 @@ export default function DetailPage({
               <BookmarkIcon filled={saved} />
               {saved ? "Guardado" : "Guardar"}
             </button>
-            <button>
+            {/* Prototipo: "Chatear" inicia el mismo flujo que el botón principal. */}
+            <button onClick={onPrimaryAction}>
               <img src="/assets/6a478.svg" alt="" />
               Chatear
             </button>

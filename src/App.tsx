@@ -1,13 +1,41 @@
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { activityDetails, type ActivityDetail } from "@/activityDetails"
 import { catalogActivities } from "@/catalog"
-import { activityDetails, findActivityDetail, type ActivityDetail } from "@/activityDetails"
 import ConsultationModal from "@/components/ConsultationModal"
 import Footer from "@/components/Footer"
 import Header from "@/components/Header"
 import MapModal from "@/components/MapModal"
 import RegistrationModal from "@/components/RegistrationModal"
 import Toast from "@/components/Toast"
-import { emptyCatalogFilters, getActivityNeighborhood, isMontevideoActivity, matchesCatalogFilters } from "@/lib/activities"
+import {
+  emptyCatalogFilters,
+  getActivityNeighborhood,
+  isMontevideoActivity,
+  matchesCatalogFilters,
+} from "@/lib/activities"
+import {
+  activitySlug,
+  buildDetail,
+  categorySlug,
+  findActivityByName,
+  findCategoryBySlug,
+  findDetailBySlug,
+} from "@/lib/activityRoutes"
+import {
+  parseHash,
+  readCurrentRoute,
+  replaceHash,
+  routeToHash,
+  simpleRoute,
+  type Route,
+} from "@/lib/router"
+import {
+  loadAccount,
+  loadSaved,
+  saveAccount,
+  saveSaved,
+  type StoredAccount,
+} from "@/lib/storage"
 import AboutPage from "@/pages/AboutPage"
 import ActivitiesPage from "@/pages/ActivitiesPage"
 import AllActivitiesPage from "@/pages/AllActivitiesPage"
@@ -18,28 +46,74 @@ import HowItWorksPage from "@/pages/HowItWorksPage"
 import PaymentConfirmationPage from "@/pages/PaymentConfirmationPage"
 import PaymentPage from "@/pages/PaymentPage"
 import ProfilePage from "@/pages/ProfilePage"
-import { type Activity, type CatalogFilters, type MapView, type RegistrationData, type Screen } from "@/types"
+import {
+  type Activity,
+  type CatalogFilters,
+  type MapView,
+  type RegistrationData,
+} from "@/types"
+
+type ToastState = {
+  message?: string
+  actionLabel?: string
+  onAction?: () => void
+}
+
+const HOME: Route = { screen: "home" }
+
+function isPaidDetail(detail: ActivityDetail) {
+  return /^\$\s?[\d.]+/.test(detail.detailCost)
+}
+
+/**
+ * Valida una ruta: si el slug no existe cae al inicio, y el pago/confirmación
+ * sin cuenta vuelven a la ficha de la actividad.
+ */
+function resolveRoute(route: Route | null, accountActive: boolean): Route {
+  if (!route) return HOME
+  if (route.screen === "activities") {
+    return findCategoryBySlug(route.category) ? route : HOME
+  }
+  if (
+    route.screen === "detail" ||
+    route.screen === "payment" ||
+    route.screen === "confirmation"
+  ) {
+    if (!findDetailBySlug(route.slug)) return HOME
+    if (route.screen !== "detail" && !accountActive) {
+      return { screen: "detail", slug: route.slug }
+    }
+  }
+  return route
+}
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>("home")
-  const [selectedCategory, setSelectedCategory] = useState("Actividad física")
-  const [selectedDetail, setSelectedDetail] = useState<ActivityDetail>(
-    activityDetails[1],
-  )
-  const [saved, setSaved] = useState<Activity[]>([])
-  const [showToast, setShowToast] = useState(false)
+  const [account, setAccount] = useState<StoredAccount | null>(loadAccount)
+  const accountActive = Boolean(account?.active)
+  const accountActiveRef = useRef(accountActive)
+  accountActiveRef.current = accountActive
+
+  const [route, setRoute] = useState<Route>(() => {
+    const resolved = resolveRoute(readCurrentRoute(), accountActive)
+    if (typeof window !== "undefined") {
+      const hash = routeToHash(resolved)
+      if (window.location.hash !== hash) replaceHash(hash)
+    }
+    return resolved
+  })
+  const [saved, setSaved] = useState<Activity[]>(loadSaved)
+  const [toast, setToast] = useState<ToastState | null>(null)
   const [mapView, setMapView] = useState<MapView | null>(null)
   const [showConsultation, setShowConsultation] = useState(false)
   const [catalogFilters, setCatalogFilters] =
     useState<CatalogFilters>(emptyCatalogFilters)
-  const [accountActive, setAccountActive] = useState(false)
   const [showRegistration, setShowRegistration] = useState(false)
   const [pendingActivity, setPendingActivity] = useState<Activity | null>(null)
-  const [accountName, setAccountName] = useState("Marta Fernández")
-  const [accountEmail, setAccountEmail] = useState(
-    "marta.fernandez@email.com",
-  )
   const toastTimer = useRef<number | null>(null)
+  const internalHash = useRef<string | null>(null)
+
+  useEffect(() => saveSaved(saved), [saved])
+  useEffect(() => saveAccount(account), [account])
 
   useEffect(() => {
     return () => {
@@ -47,73 +121,136 @@ export default function App() {
     }
   }, [])
 
-  function navigate(next: Screen) {
-    setScreen(next)
-    setShowToast(false)
-    window.scrollTo({ top: 0, behavior: "smooth" })
+  // Atrás / adelante del navegador y links con hash.
+  useEffect(() => {
+    function onHashChange() {
+      const parsed = parseHash(window.location.hash)
+      const resolved = resolveRoute(parsed, accountActiveRef.current)
+      const hash = routeToHash(resolved)
+      if (!parsed || routeToHash(parsed) !== hash) replaceHash(hash)
+
+      const fromApp = internalHash.current === window.location.hash
+      internalHash.current = null
+      if (!fromApp) {
+        // Navegación del navegador: cerramos lo que estuviera abierto encima.
+        setMapView(null)
+        setShowConsultation(false)
+        setShowRegistration(false)
+        setPendingActivity(null)
+        setToast(null)
+      }
+      setRoute(resolved)
+      window.scrollTo({ top: 0, behavior: "smooth" })
+    }
+    window.addEventListener("hashchange", onHashChange)
+    return () => window.removeEventListener("hashchange", onHashChange)
+  }, [])
+
+  const selectedDetail = useMemo<ActivityDetail>(() => {
+    if ("slug" in route) {
+      return findDetailBySlug(route.slug) ?? activityDetails[1]
+    }
+    return activityDetails[1]
+  }, [route])
+
+  const selectedCategory =
+    route.screen === "activities"
+      ? (findCategoryBySlug(route.category) ?? "Actividad física")
+      : "Actividad física"
+
+  const navigate = useCallback((next: Route) => {
+    setToast(null)
+    const hash = routeToHash(next)
+    if (window.location.hash === hash) {
+      setRoute(next)
+      window.scrollTo({ top: 0, behavior: "smooth" })
+      return
+    }
+    internalHash.current = hash
+    window.location.hash = hash
+  }, [])
+
+  function navigateScreen(screen: Parameters<typeof simpleRoute>[0]) {
+    navigate(simpleRoute(screen) ?? HOME)
+  }
+
+  function showToastMessage(next: ToastState) {
+    setToast(next)
+    if (toastTimer.current) window.clearTimeout(toastTimer.current)
+    toastTimer.current = window.setTimeout(() => setToast(null), 3500)
   }
 
   function showCategory(category: string) {
-    setSelectedCategory(category)
-    navigate("activities")
+    navigate({ screen: "activities", category: categorySlug(category) })
   }
 
   function openDetail(activity: Activity) {
-    const documentedDetail = findActivityDetail(activity.name)
-    const detail: ActivityDetail = documentedDetail ?? {
-      activity,
-      description:
-        "Conocé la propuesta, el lugar y el horario de esta actividad. Podés guardarla en tu perfil o contactar a la institución para recibir más información.",
-      detailPlace: activity.place,
-      detailSchedule: activity.schedule,
-      detailCost: activity.cost === "Consultar $" ? "Consultar" : activity.cost,
-      cta: activity.cost.includes("Consultar")
-        ? "Consultar precio de la actividad"
-        : "Contratar actividad",
-    }
-    setSelectedDetail(detail)
-    navigate("detail")
+    const detail = buildDetail(activity)
+    navigate({ screen: "detail", slug: activitySlug(detail.activity) })
   }
 
   function openDetailByName(name: string) {
-    const detail = findActivityDetail(name)
-    if (detail) {
-      setSelectedDetail(detail)
-      navigate("detail")
-      return
-    }
-
-    const activity = catalogActivities.find((item) => item.name === name)
+    const activity = findActivityByName(name)
     if (activity) openDetail(activity)
   }
 
-  function completeRegistration(data: RegistrationData) {
-    setAccountName(data.fullName)
-    setAccountEmail(data.email)
-    setAccountActive(true)
-    setShowRegistration(false)
+  function viewAll(query?: unknown) {
+    // HomePage puede llamar onViewAll desde un onClick (recibe el evento):
+    // solo tomamos la búsqueda si es texto.
+    const text = typeof query === "string" ? query.trim() : ""
+    navigate(text ? { screen: "allActivities", query: text } : { screen: "allActivities" })
+  }
 
-    if (pendingActivity) {
-      const activity = pendingActivity
-      setPendingActivity(null)
-      openDetail(activity)
+  /** Sigue con la acción de la actividad: pago si es paga, consulta si no. */
+  function continueActivityFlow(detail: ActivityDetail) {
+    if (isPaidDetail(detail)) {
+      navigate({ screen: "payment", slug: activitySlug(detail.activity) })
       return
     }
-    navigate("profile")
+    setShowConsultation(true)
+  }
+
+  function completeRegistration(data: RegistrationData) {
+    setAccount({
+      active: true,
+      name: data.fullName.trim(),
+      email: data.email.trim(),
+      phone: data.phone.trim(),
+      createdAt: new Date().toISOString(),
+    })
+    accountActiveRef.current = true
+    setShowRegistration(false)
+
+    const activity = pendingActivity
+    setPendingActivity(null)
+    if (activity) {
+      // Retomamos la acción que quedó pendiente al pedir la cuenta.
+      const detail = buildDetail(activity)
+      const slug = activitySlug(detail.activity)
+      const onThisDetail = route.screen === "detail" && route.slug === slug
+      if (!isPaidDetail(detail) && !onThisDetail) {
+        navigate({ screen: "detail", slug })
+      }
+      continueActivityFlow(detail)
+    } else {
+      navigate({ screen: "profile" })
+    }
+    showToastMessage({ message: "¡Listo, tu cuenta está creada!" })
   }
 
   function toggleSaved(activity: Activity) {
     const isSaved = saved.some((item) => item.id === activity.id)
     if (isSaved) {
       setSaved((current) => current.filter((item) => item.id !== activity.id))
-      setShowToast(false)
+      setToast(null)
       return
     }
 
     setSaved((current) => [activity, ...current])
-    setShowToast(true)
-    if (toastTimer.current) window.clearTimeout(toastTimer.current)
-    toastTimer.current = window.setTimeout(() => setShowToast(false), 3500)
+    showToastMessage({
+      actionLabel: "Ver mis guardados",
+      onAction: () => navigate({ screen: "profile" }),
+    })
   }
 
   function showActivitiesMap(
@@ -155,37 +292,47 @@ export default function App() {
       setShowRegistration(true)
       return
     }
-    const isPaidActivity = /^\$\s?[\d.]+/.test(selectedDetail.detailCost)
-    if (isPaidActivity) {
-      navigate("payment")
-      return
-    }
-    setShowConsultation(true)
+    continueActivityFlow(selectedDetail)
   }
+
+  function openRegistration() {
+    setPendingActivity(null)
+    setShowRegistration(true)
+  }
+
+  const detailSlug = activitySlug(selectedDetail.activity)
+  const screen = route.screen
 
   return (
     <div className="app-shell">
       <Header
         screen={screen}
-        onNavigate={navigate}
+        onNavigate={navigateScreen}
         accountActive={accountActive}
         onAccount={() => {
           if (accountActive) {
-            navigate("profile")
+            navigate({ screen: "profile" })
             return
           }
-          setPendingActivity(null)
-          setShowRegistration(true)
+          openRegistration()
         }}
       />
       {screen === "home" ? (
         <HomePage
-          onViewAll={() => navigate("allActivities")}
+          onViewAll={viewAll}
           onCategory={showCategory}
           onOpen={openDetailByName}
         />
       ) : screen === "allActivities" ? (
         <AllActivitiesPage
+          // Contrato con el agente de búsqueda: AllActivitiesPage va a aceptar
+          // initialQuery. Se pasa con spread para que compile antes del merge.
+          // La key remonta la página si cambia la búsqueda de la URL.
+          key={route.screen === "allActivities" ? (route.query ?? "") : ""}
+          {...({
+            initialQuery:
+              route.screen === "allActivities" ? route.query : undefined,
+          } as object)}
           onCategory={showCategory}
           onOpen={openDetail}
           filters={catalogFilters}
@@ -203,36 +350,34 @@ export default function App() {
           savedIds={saved.map((item) => item.id)}
           onToggle={toggleSaved}
           onOpen={openDetail}
-          onBack={() => navigate("home")}
-          onShowAll={() => navigate("allActivities")}
+          onBack={() => navigate(HOME)}
+          onShowAll={() => navigate({ screen: "allActivities" })}
           selectedCategory={selectedCategory}
           onCategoryChange={showCategory}
           filters={catalogFilters}
           onFiltersChange={setCatalogFilters}
           onShowMap={(activities, neighborhoods) =>
-            showActivitiesMap(
-              activities,
-              selectedCategory,
-              neighborhoods,
-            )
+            showActivitiesMap(activities, selectedCategory, neighborhoods)
           }
         />
       ) : screen === "detail" ? (
         <DetailPage
           detail={selectedDetail}
           saved={saved.some((item) => item.id === selectedDetail.activity.id)}
-          onBack={() => navigate("allActivities")}
-          onHome={() => navigate("home")}
-          onShowAll={() => navigate("allActivities")}
+          onBack={() => navigate({ screen: "allActivities" })}
+          onHome={() => navigate(HOME)}
+          onShowAll={() => navigate({ screen: "allActivities" })}
           onOpen={openDetail}
           onToggle={toggleSaved}
           filters={catalogFilters}
           onFiltersChange={(filters) => {
             setCatalogFilters(filters)
-            navigate("allActivities")
+            navigate({ screen: "allActivities" })
           }}
           onCategoryChange={(category) =>
-            category ? showCategory(category) : navigate("allActivities")
+            category
+              ? showCategory(category)
+              : navigate({ screen: "allActivities" })
           }
           onShowMap={(neighborhoods = []) => {
             const mapFilters = {
@@ -253,37 +398,45 @@ export default function App() {
       ) : screen === "payment" ? (
         <PaymentPage
           detail={selectedDetail}
-          onConfirm={() => navigate("confirmation")}
+          onConfirm={() =>
+            navigate({ screen: "confirmation", slug: detailSlug })
+          }
         />
       ) : screen === "confirmation" ? (
         <PaymentConfirmationPage
           detail={selectedDetail}
-          onHome={() => navigate("home")}
+          onHome={() => navigate(HOME)}
         />
       ) : screen === "about" ? (
         <AboutPage
-          onBack={() => navigate("home")}
-          onContact={() => navigate("contact")}
+          onBack={() => navigate(HOME)}
+          onContact={() => navigate({ screen: "contact" })}
         />
       ) : screen === "how" ? (
         <HowItWorksPage
-          onBack={() => navigate("home")}
-          onExplore={() => navigate("allActivities")}
+          onBack={() => navigate(HOME)}
+          onExplore={() => navigate({ screen: "allActivities" })}
         />
       ) : screen === "contact" ? (
-        <ContactPage onBack={() => navigate("home")} />
+        <ContactPage onBack={() => navigate(HOME)} />
       ) : (
         <ProfilePage
           saved={saved}
           onToggle={toggleSaved}
           onOpen={openDetail}
-          onExplore={() => navigate("allActivities")}
-          accountName={accountName}
-          accountEmail={accountEmail}
+          onExplore={() => navigate({ screen: "allActivities" })}
+          account={account}
+          onCreateAccount={openRegistration}
         />
       )}
       <Footer />
-      {showToast && <Toast onView={() => navigate("profile")} />}
+      {toast && (
+        <Toast
+          message={toast.message}
+          actionLabel={toast.actionLabel}
+          onAction={toast.onAction}
+        />
+      )}
       {mapView && (
         <MapModal
           view={mapView}
@@ -296,6 +449,9 @@ export default function App() {
       )}
       {showRegistration && (
         <RegistrationModal
+          // Contrato con el agente de modales: RegistrationModal va a aceptar
+          // activityName. Se pasa con spread para que compile antes del merge.
+          {...({ activityName: pendingActivity?.name } as object)}
           onClose={() => {
             setShowRegistration(false)
             setPendingActivity(null)
@@ -308,7 +464,7 @@ export default function App() {
           onClose={() => setShowConsultation(false)}
           onHome={() => {
             setShowConsultation(false)
-            navigate("home")
+            navigate(HOME)
           }}
         />
       )}
