@@ -2181,6 +2181,13 @@ button {
 
 .listing-place {
   color: #667078;
+  text-overflow: ellipsis;
+}
+
+/* Horarios largos bajan de renglón en vez de cortarse. */
+.listing-card .schedule {
+  align-items: flex-start;
+  white-space: normal;
 }
 
 .listing-card .schedule img {
@@ -4387,11 +4394,15 @@ iframe {
   overflow-y: auto;
   border-radius: 0 18px 18px 0;
   transform: translateX(-105%);
-  transition: transform 200ms ease;
+  /* Oculto también para teclado y lectores mientras está cerrado. */
+  visibility: hidden;
+  transition: transform 200ms ease, visibility 0s linear 200ms;
 }
 
 .filters.mobile-open {
   transform: translateX(0);
+  visibility: visible;
+  transition: transform 200ms ease, visibility 0s;
 }
 
 .mobile-filter-close {
@@ -5035,6 +5046,8 @@ footer,
     overflow-y: auto;
     border-radius: 18px;
     transform: none;
+    visibility: visible;
+    transition: none;
   }
 
   .all-cards-grid,
@@ -5655,6 +5668,16 @@ button.filter-legend.open span {
 @media (max-width: 767.98px) {
   .map-results-panel {
     overflow-y: auto;
+  }
+
+  /* El título y la × quedan visibles al bajar en la lista. */
+  .map-panel-heading {
+    position: sticky;
+    top: calc(-18px - env(safe-area-inset-top));
+    z-index: 2;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    background: #fff;
   }
 
   .map-result-list {

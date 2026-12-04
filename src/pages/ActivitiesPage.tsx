@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { documentedActivities } from "@/catalog"
+import { catalogActivities } from "@/catalog"
 import ActivityCard from "@/components/ActivityCard"
 import Filters from "@/components/Filters"
 import { emptyCatalogFilters, matchesCatalogFilters } from "@/lib/activities"
@@ -53,7 +53,7 @@ export default function ActivitiesPage({
     setQuery("")
   }
 
-  const searchedActivities = documentedActivities
+  const searchedActivities = catalogActivities
     .filter((activity) => activity.category === selectedCategory)
     .filter((activity) => matchesSearch(activity, query))
     .sort(

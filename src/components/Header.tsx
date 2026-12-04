@@ -27,6 +27,29 @@ export default function Header({
     return () => document.removeEventListener("keydown", closeOnEscape)
   }, [mobileMenuOpen])
 
+  // Cerrar el menú si cambia la pantalla (atrás del navegador, chips, etc.).
+  useEffect(() => {
+    setMobileMenuOpen(false)
+  }, [screen])
+  useEffect(() => {
+    const close = () => setMobileMenuOpen(false)
+    window.addEventListener("hashchange", close)
+    return () => window.removeEventListener("hashchange", close)
+  }, [])
+
+  // Cerrar el menú al tocar fuera de él.
+  useEffect(() => {
+    if (!mobileMenuOpen) return
+    function closeOnOutside(event: PointerEvent) {
+      const target = event.target as Node
+      const nav = document.getElementById("main-navigation")
+      if (nav?.contains(target) || toggleRef.current?.contains(target)) return
+      setMobileMenuOpen(false)
+    }
+    document.addEventListener("pointerdown", closeOnOutside)
+    return () => document.removeEventListener("pointerdown", closeOnOutside)
+  }, [mobileMenuOpen])
+
   function handleNavigate(next: Screen) {
     setMobileMenuOpen(false)
     onNavigate(next)

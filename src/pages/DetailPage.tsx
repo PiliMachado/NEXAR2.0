@@ -1,5 +1,6 @@
 import { activityDetails, type ActivityDetail } from "@/activityDetails"
 import { activityDescriptions } from "@/activityDescriptions"
+import { documentedActivities } from "@/catalog"
 import Filters from "@/components/Filters"
 import ListingActivityCard from "@/components/ListingActivityCard"
 import { BookmarkIcon } from "@/components/icons"
@@ -72,12 +73,10 @@ export default function DetailPage({
     isArts ? artsSimilarActivities : defaultSimilarActivities
   ).map((activity) => {
     if (detail.activity.name === "Pintura" && activity.name === "Pintura") {
-      return {
-        ...activity,
-        name: "Tejido",
-        schedule: "Lunes 13:30 y Miércoles 9:30 hs",
-        image: "/assets/441d7.png",
-      }
+      // En la ficha de Pintura no se sugiere Pintura: se muestra Tejido real.
+      return (
+        documentedActivities.find((item) => item.name === "Tejido") ?? activity
+      )
     }
     if (detail.activity.name === "Yoga" && activity.name === "Yoga") {
       return activityDetails[0].activity
