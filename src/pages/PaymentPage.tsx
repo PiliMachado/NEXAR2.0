@@ -1,5 +1,91 @@
+import { useState, type ChangeEvent } from "react"
 import { type ActivityDetail } from "@/activityDetails"
 import FlowBreadcrumbs from "@/components/FlowBreadcrumbs"
+
+type PaymentMethod = "mercadopago" | "card"
+type CardField = "name" | "number" | "expiry" | "cvv" | "ci"
+type CardValues = Record<CardField, string>
+
+const emptyCard: CardValues = { name: "", number: "", expiry: "", cvv: "", ci: "" }
+const errorBorder = { borderColor: "#9B3D31" }
+
+function onlyDigits(value: string) {
+  return value.replace(/\D/g, "")
+}
+
+// 4111111111111111 → "4111 1111 1111 1111"
+function formatCardNumber(value: string) {
+  return onlyDigits(value)
+    .slice(0, 19)
+    .replace(/(\d{4})(?=\d)/g, "$1 ")
+}
+
+// 1228 → "12/28"
+function formatExpiry(value: string) {
+  const digits = onlyDigits(value).slice(0, 4)
+  return digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits
+}
+
+function validateCard(values: CardValues): CardValues {
+  const errors = { ...emptyCard }
+
+  if (!values.name.trim()) {
+    errors.name = "Escribí el nombre como figura en la tarjeta."
+  }
+
+  const number = values.number.replace(/\s/g, "")
+  if (!number) {
+    errors.number = "Escribí el número de la tarjeta."
+  } else if (!/^\d+$/.test(number)) {
+    errors.number = "El número de tarjeta lleva solo números."
+  } else if (number.length < 13 || number.length > 19) {
+    errors.number = "Revisá el número: tiene que tener entre 13 y 19 números."
+  }
+
+  const expiry = values.expiry.match(/^(\d{2})\/(\d{2})$/)
+  if (!values.expiry) {
+    errors.expiry = "Escribí el vencimiento (MM/AA)."
+  } else if (!expiry) {
+    errors.expiry = "Escribilo como MM/AA, por ejemplo 08/27."
+  } else {
+    const month = Number(expiry[1])
+    const year = 2000 + Number(expiry[2])
+    const now = new Date()
+    const thisYear = now.getFullYear()
+    const thisMonth = now.getMonth() + 1
+    if (month < 1 || month > 12) {
+      errors.expiry = "El mes tiene que ir del 01 al 12."
+    } else if (year < thisYear || (year === thisYear && month < thisMonth)) {
+      errors.expiry = "Esta tarjeta ya está vencida."
+    } else if (year > thisYear + 20) {
+      errors.expiry = "Revisá el año de vencimiento."
+    }
+  }
+
+  if (!values.cvv) {
+    errors.cvv = "Escribí el código de seguridad."
+  } else if (!/^\d{3,4}$/.test(values.cvv)) {
+    errors.cvv = "El CVV tiene 3 o 4 números."
+  }
+
+  const ci = values.ci.replace(/[.\-\s]/g, "")
+  if (!values.ci.trim()) {
+    errors.ci = "Escribí tu cédula de identidad."
+  } else if (!/^\d{7,8}$/.test(ci)) {
+    errors.ci = "Revisá la cédula: tiene que tener 7 u 8 números."
+  }
+
+  return errors
+}
+
+function FieldError({ id, message }: { id: string; message: string }) {
+  if (!message) return null
+  return (
+    <span id={id} className="registration-error" role="alert">
+      {message}
+    </span>
+  )
+}
 
 export default function PaymentPage({
   detail,
@@ -9,6 +95,25 @@ export default function PaymentPage({
   onConfirm: () => void
 }) {
   const price = detail.detailCost
+  const [method, setMethod] = useState<PaymentMethod>("card")
+  const [values, setValues] = useState<CardValues>(emptyCard)
+  const [errors, setErrors] = useState<CardValues>(emptyCard)
+
+  function update(field: CardField, value: string) {
+    setValues((current) => ({ ...current, [field]: value }))
+    if (errors[field]) setErrors((current) => ({ ...current, [field]: "" }))
+  }
+
+  function fieldProps(field: CardField) {
+    const errorId = `payment-${field}-error`
+    return {
+      name: field,
+      value: values[field],
+      "aria-invalid": Boolean(errors[field]),
+      "aria-describedby": errors[field] ? errorId : undefined,
+      style: errors[field] ? errorBorder : undefined,
+    }
+  }
 
   return (
     <main className="payment-page">
@@ -39,71 +144,138 @@ export default function PaymentPage({
             </p>
           </div>
           <div className="payment-cost">
-            <span>Costo mensual</span>
+            <span>Monto a pagar hoy</span>
             <strong>{price}</strong>
           </div>
         </aside>
 
         <form
           className="payment-form"
+          noValidate
           onSubmit={(event) => {
             event.preventDefault()
+            if (method === "mercadopago") {
+              onConfirm()
+              return
+            }
+            const nextErrors = validateCard(values)
+            setErrors(nextErrors)
+            const firstInvalid = (Object.keys(nextErrors) as CardField[]).find(
+              (field) => nextErrors[field],
+            )
+            if (firstInvalid) {
+              event.currentTarget
+                .querySelector<HTMLElement>(`[name="${firstInvalid}"]`)
+                ?.focus()
+              return
+            }
             onConfirm()
           }}
         >
           <h2>Confirmar y pagar</h2>
           <div className="payment-tabs">
-            <button type="button">Mercado Pago</button>
-            <button type="button" className="active">
+            <button
+              type="button"
+              className={method === "mercadopago" ? "active" : undefined}
+              aria-pressed={method === "mercadopago"}
+              onClick={() => setMethod("mercadopago")}
+            >
+              Mercado Pago
+            </button>
+            <button
+              type="button"
+              className={method === "card" ? "active" : undefined}
+              aria-pressed={method === "card"}
+              onClick={() => setMethod("card")}
+            >
               Tarjeta de crédito o débito
             </button>
           </div>
-          <div className="payment-fields">
-            <label>
-              Nombre en la tarjeta
-              <input
-                autoComplete="cc-name"
-                placeholder="Como figura en la tarjeta"
-                required
-              />
-            </label>
-            <label>
-              Número de tarjeta
-              <input
-                autoComplete="cc-number"
-                inputMode="numeric"
-                placeholder="0000 0000 0000 0000"
-                minLength={12}
-                required
-              />
-            </label>
-            <div>
+          {method === "mercadopago" ? (
+            <div className="payment-fields">
+              <p className="m-0 text-base leading-relaxed text-[#667078]">
+                Vas a ser redirigido a Mercado Pago para completar el pago.
+              </p>
+            </div>
+          ) : (
+            <div className="payment-fields">
               <label>
-                Vencimiento
+                Nombre en la tarjeta
                 <input
-                  autoComplete="cc-exp"
-                  inputMode="numeric"
-                  placeholder="MM / AA"
+                  {...fieldProps("name")}
+                  autoComplete="cc-name"
+                  placeholder="Como figura en la tarjeta"
                   required
+                  onChange={(event) => update("name", event.target.value)}
                 />
+                <FieldError id="payment-name-error" message={errors.name} />
               </label>
               <label>
-                CVV
+                Número de tarjeta
                 <input
-                  autoComplete="cc-csc"
+                  {...fieldProps("number")}
+                  autoComplete="cc-number"
                   inputMode="numeric"
-                  placeholder="123"
-                  minLength={3}
-                  maxLength={4}
+                  placeholder="0000 0000 0000 0000"
                   required
+                  onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                    update("number", formatCardNumber(event.target.value))
+                  }
                 />
+                <FieldError id="payment-number-error" message={errors.number} />
+              </label>
+              <div>
+                <label>
+                  Vencimiento
+                  <input
+                    {...fieldProps("expiry")}
+                    autoComplete="cc-exp"
+                    inputMode="numeric"
+                    placeholder="MM/AA"
+                    required
+                    onChange={(event) =>
+                      update("expiry", formatExpiry(event.target.value))
+                    }
+                  />
+                  <FieldError
+                    id="payment-expiry-error"
+                    message={errors.expiry}
+                  />
+                </label>
+                <label>
+                  CVV
+                  <input
+                    {...fieldProps("cvv")}
+                    autoComplete="cc-csc"
+                    inputMode="numeric"
+                    placeholder="123"
+                    maxLength={4}
+                    required
+                    onChange={(event) =>
+                      update("cvv", onlyDigits(event.target.value).slice(0, 4))
+                    }
+                  />
+                  <FieldError id="payment-cvv-error" message={errors.cvv} />
+                </label>
+              </div>
+              <label>
+                Documento CI
+                <input
+                  {...fieldProps("ci")}
+                  inputMode="numeric"
+                  placeholder="1.234.567-8"
+                  required
+                  onChange={(event) =>
+                    update(
+                      "ci",
+                      event.target.value.replace(/[^\d.\-]/g, "").slice(0, 11),
+                    )
+                  }
+                />
+                <FieldError id="payment-ci-error" message={errors.ci} />
               </label>
             </div>
-            <label>
-              Documento CI
-              <input inputMode="numeric" placeholder="1.234.567-8" required />
-            </label>
-          </div>
+          )}
           <div className="payment-pricing">
             <p>
               <span>Subtotal</span>

@@ -1,4 +1,4 @@
-import type { CatalogActivity } from "./catalog"
+import { catalogCost, type CatalogActivity } from "./catalog"
 
 export type ActivityDetail = {
   activity: CatalogActivity
@@ -11,7 +11,35 @@ export type ActivityDetail = {
   verificationAfterCta?: boolean
 }
 
-export const activityDetails: ActivityDetail[] = [
+// Ficha tal como se escribe a mano. Si la actividad está en el catálogo,
+// el costo (y el texto del botón que depende de él) se toma de catalog.ts.
+type ActivityDetailSource = Omit<ActivityDetail, "activity" | "detailCost" | "cta"> & {
+  activity: Omit<CatalogActivity, "cost"> & { cost?: string }
+  detailCost?: string
+  cta?: string
+}
+
+function toDetailCost(cost: string) {
+  return cost === "Consultar $" ? "Consultar" : cost
+}
+
+function ctaForCost(cost: string) {
+  if (cost.includes("Consultar")) return "Consultar precio de la actividad"
+  if (cost === "Gratis") return "Quiero participar"
+  return "Contratar actividad"
+}
+
+function withCatalogCost(source: ActivityDetailSource): ActivityDetail {
+  const cost = catalogCost(source.activity.id) ?? source.activity.cost ?? "A confirmar"
+  return {
+    ...source,
+    activity: { ...source.activity, cost },
+    detailCost: toDetailCost(cost),
+    cta: source.cta ?? ctaForCost(cost),
+  }
+}
+
+const activityDetailSources: ActivityDetailSource[] = [
   {
     activity: {
       id: "detail-taichi",
@@ -38,7 +66,6 @@ export const activityDetails: ActivityDetail[] = [
       name: "Yoga",
       place: "Sede Lavalleja 2121",
       schedule: "Viernes, 16:00 hs",
-      cost: "Consultar $",
       institution: "UNI 3 · Verificada",
       image: "/assets/92e7d.png",
     },
@@ -46,8 +73,6 @@ export const activityDetails: ActivityDetail[] = [
       "El yoga es una ciencia, una disciplina y una técnica destinada a que podamos vivir mejor. Busca la armonía y trabaja el cuerpo y la mente, por lo que se considera un óptimo medio de regeneración psicofísica. Se trabaja con elongación y ejercicios articulares, posturas, ejercicios de respiración y meditaciones guiadas.",
     detailPlace: "Sede Lavalleja 2121",
     detailSchedule: "Viernes, 16:00 hs",
-    detailCost: "Consultar",
-    cta: "Contratar actividad",
     verificationAfterCta: true,
   },
   {
@@ -57,7 +82,6 @@ export const activityDetails: ActivityDetail[] = [
       name: "Primeros pasos de Tango",
       place: "Local Externo",
       schedule: "Martes, 14:45 hs",
-      cost: "Consultar $",
       institution: "UNI 3 · Verificada",
       image: "/assets/cb3b9.png",
     },
@@ -65,8 +89,6 @@ export const activityDetails: ActivityDetail[] = [
       "En el taller se realizan los pasos y figuras elementales del tango y la milonga, a cargo de un animador con recorrido en danzas folclóricas y tango en escuelas públicas desde 2011.",
     detailPlace: "Local Externo",
     detailSchedule: "Martes, 14:45 hs",
-    detailCost: "Consultar",
-    cta: "Consultar precio de la actividad",
   },
   {
     activity: {
@@ -75,7 +97,6 @@ export const activityDetails: ActivityDetail[] = [
       name: "Tejido",
       place: "Sede Eduardo Acevedo",
       schedule: "Lunes 13:30, Lunes 15:45 y Miércoles 9:30 hs",
-      cost: "Consultar $",
       institution: "UNI 3 · Verificada",
       image: "/assets/441d7.png",
     },
@@ -83,8 +104,6 @@ export const activityDetails: ActivityDetail[] = [
       "El taller es de enseñanza y apoyo sobre el trabajo a realizar en tejido: cada persona elige la prenda que quiere tejer y recibe las pautas necesarias (tipo de aguja y de lana, tipo de punto, cantidad, formas, medidas y diseño), con acompañamiento en el momento que lo necesite.",
     detailPlace: "Sede Eduardo Acevedo",
     detailSchedule: "Lunes 13:30, Lunes 15:45 y Miércoles 9:30 hs",
-    detailCost: "Consultar",
-    cta: "Consultar precio de la actividad",
   },
   {
     activity: {
@@ -93,7 +112,6 @@ export const activityDetails: ActivityDetail[] = [
       name: "Sentido en la vida",
       place: "Auditorio San José — UCU Sénior",
       schedule: "16 sept · 15:00 hs",
-      cost: "Consultar $",
       institution: "UCU Sénior · Verificada",
       image: "/assets/ce725.png",
     },
@@ -101,8 +119,6 @@ export const activityDetails: ActivityDetail[] = [
       "Una invitación a explorar las grandes preguntas sobre el propósito y la trascendencia en la vida adulta. A través de lecturas filosóficas y dinámicas grupales, reflexionaremos sobre qué nos da sentido, cómo cultivar una vida significativa y de qué manera nuestras experiencias se transforman en sabiduría. Un espacio íntimo para compartir y descubrir nuevas perspectivas.",
     detailPlace: "Auditorio San José — UCU Sénior",
     detailSchedule: "16 sept · 15:00 hs",
-    detailCost: "Consultar",
-    cta: "Consultar precio de la actividad",
   },
   {
     activity: {
@@ -111,7 +127,6 @@ export const activityDetails: ActivityDetail[] = [
       name: "Ciencia y religión",
       place: "Campus Punta del Este — UCU",
       schedule: "18 sept · 15:00 hs",
-      cost: "$1.500",
       institution: "Campus Punta del Este · Verificada",
       image: "/assets/f9e9b.png",
     },
@@ -119,8 +134,6 @@ export const activityDetails: ActivityDetail[] = [
       "¿Son la ciencia y la fe caminos opuestos o complementarios? Este encuentro propone un diálogo abierto entre el pensamiento científico y la espiritualidad, recorriendo desde Galileo hasta los debates contemporáneos sobre cosmología y conciencia. Analizaremos cómo ambas tradiciones buscan respuestas a las preguntas fundamentales de la existencia humana.",
     detailPlace: "Campus Punta del Este — UCU",
     detailSchedule: "18 sept · 15:00 hs",
-    detailCost: "$1.500",
-    cta: "Contratar actividad",
   },
   {
     activity: {
@@ -129,7 +142,6 @@ export const activityDetails: ActivityDetail[] = [
       name: "Leer para vivir mejor",
       place: "Campus Punta del Este — UCU",
       schedule: "23 sept · 15:00 hs",
-      cost: "$1.500",
       institution: "Campus Punta del Este · Verificada",
       image: "/assets/af819.png",
     },
@@ -137,8 +149,6 @@ export const activityDetails: ActivityDetail[] = [
       "La lectura como herramienta de bienestar emocional y crecimiento personal. En este taller exploraremos textos literarios que nos invitan a reflexionar sobre nuestras propias historias, desarrollar empatía y encontrar consuelo en las palabras. Compartiremos lecturas en voz alta y conversaremos sobre cómo los libros pueden transformar nuestra manera de habitar el mundo.",
     detailPlace: "Campus Punta del Este — UCU",
     detailSchedule: "23 sept · 15:00 hs",
-    detailCost: "$1.500",
-    cta: "Contratar actividad",
   },
   {
     activity: {
@@ -147,7 +157,6 @@ export const activityDetails: ActivityDetail[] = [
       name: "Historia natural de la IA",
       place: "Auditorio San José — UCU Sénior",
       schedule: "23 sept · 15:00 hs",
-      cost: "Consultar $",
       institution: "UCU Sénior · Verificada",
       image: "/assets/60ea7.png",
     },
@@ -155,8 +164,6 @@ export const activityDetails: ActivityDetail[] = [
       "Un recorrido fascinante por la evolución de la inteligencia artificial, desde los primeros autómatas y las máquinas de Turing hasta ChatGPT y los modelos generativos actuales. Sin tecnicismos, comprenderemos cómo funciona la IA, qué puede y qué no puede hacer, y cuáles son los desafíos éticos que plantea para nuestra sociedad.",
     detailPlace: "Auditorio San José — UCU Sénior",
     detailSchedule: "23 sept · 15:00 hs",
-    detailCost: "Consultar",
-    cta: "Consultar precio de la actividad",
   },
   {
     activity: {
@@ -165,7 +172,6 @@ export const activityDetails: ActivityDetail[] = [
       name: "Música y salud",
       place: "Campus Punta del Este — UCU",
       schedule: "30 sept · 15:00 hs",
-      cost: "$1.500",
       institution: "UCU Sénior · Verificada",
       image: "/assets/cbf0f.png",
     },
@@ -173,8 +179,6 @@ export const activityDetails: ActivityDetail[] = [
       "Descubriremos cómo la música impacta en nuestro cerebro, nuestras emociones y nuestra salud física. Desde la musicoterapia hasta las investigaciones neurocientíficas más recientes, exploraremos por qué escuchar y hacer música reduce el estrés, mejora la memoria y fortalece los vínculos sociales. Incluye ejercicios prácticos de escucha activa.",
     detailPlace: "Campus Punta del Este — UCU",
     detailSchedule: "30 sept · 15:00 hs",
-    detailCost: "$1.500",
-    cta: "Contratar actividad",
   },
   {
     activity: {
@@ -183,7 +187,6 @@ export const activityDetails: ActivityDetail[] = [
       name: "Pintura",
       place: "Sede Eduardo Acevedo",
       schedule: "Jueves, 14:00 hs",
-      cost: "Consultar $",
       institution: "UNI 3 · Verificada",
       image: "/assets/558d1.png",
     },
@@ -191,10 +194,11 @@ export const activityDetails: ActivityDetail[] = [
       "El taller recorre los colores primarios, secundarios y terciarios, la teoría del color aplicada a una imagen, luz y sombras, volumen y textura, y cómo armonizar una obra en tres pasos. También se trabajan distintas técnicas (húmedo sobre húmedo, espátula, veladuras, empastes) y el acabado y enmarcado final de la obra.",
     detailPlace: "Sede Eduardo Acevedo",
     detailSchedule: "Jueves, 14:00 hs",
-    detailCost: "Consultar",
-    cta: "Consultar precio de la actividad",
   },
 ]
+
+export const activityDetails: ActivityDetail[] =
+  activityDetailSources.map(withCatalogCost)
 
 export function findActivityDetail(name: string) {
   return activityDetails.find((detail) => detail.activity.name === name)

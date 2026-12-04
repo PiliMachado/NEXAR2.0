@@ -14,7 +14,7 @@ export const documentedActivities: CatalogActivity[] = [
     id: "catalog-1",
     category: "Actividad física",
     name: "Yoga",
-    cost: "Consultar $",
+    cost: "Gratis",
     place: "Sede Lavalleja 2121",
     schedule: "Todos los viernes · 16:00 hs",
     institution: "UNI 3 · Verificada",
@@ -44,7 +44,7 @@ export const documentedActivities: CatalogActivity[] = [
     id: "catalog-4",
     category: "Arte y Manualidades",
     name: "Pintura",
-    cost: "Consultar $",
+    cost: "Gratis",
     place: "Sede Eduardo Acevedo",
     schedule: "Todos los jueves · 14:00 hs",
     institution: "UNI 3 · Verificada",
@@ -575,3 +575,9 @@ export const catalogActivities: CatalogActivity[] = [
     image: "/assets/cb3b9.png",
   },
 ]
+
+// Costo publicado en el catálogo: única fuente de verdad para fichas,
+// inicio y actividades similares.
+export function catalogCost(id: string): string | undefined {
+  return catalogActivities.find((activity) => activity.id === id)?.cost
+}
