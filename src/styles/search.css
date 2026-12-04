@@ -1,0 +1,131 @@
+/* Búsqueda, orden y estado vacío de los listados.
+   Reutiliza la paleta existente: #17679C (azul), #E3F4FC / #D2E8F5 (celestes), #667078 (gris texto). */
+
+/* Botón "Borrar" dentro de los buscadores. Pisa el estilo azul relleno que
+   index.css aplica a cualquier botón dentro de .home-search / .all-search-box / .search-box. */
+.home-search .search-clear-button,
+.all-search-box .search-clear-button,
+.search-box .search-clear-button {
+  width: auto;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid #D2E8F5;
+  border-radius: 999px;
+  background: #E3F4FC;
+  color: #17679C;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.search-clear-button span {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.home-search .search-clear-button:focus-visible,
+.all-search-box .search-clear-button:focus-visible,
+.search-box .search-clear-button:focus-visible,
+.results-sort select:focus-visible,
+.search-empty .search-suggestions button:focus-visible {
+  outline: 3px solid #17679C;
+  outline-offset: 2px;
+}
+
+/* Selector "Ordenar" con el mismo tono gris del texto que reemplaza. */
+.results-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #667078;
+  font-size: 16px;
+}
+
+.results-sort select {
+  min-height: 44px;
+  padding: 0 36px 0 16px;
+  border: 1px solid #D2E8F5;
+  border-radius: 999px;
+  background: #fff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2317679C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    no-repeat right 14px center;
+  color: #17679C;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  appearance: none;
+  cursor: pointer;
+}
+
+/* Estado vacío: se apoya en .empty-state de index.css. */
+.search-empty {
+  width: 100%;
+  font-size: 16px;
+}
+
+.search-empty p {
+  font-size: 16px;
+}
+
+.search-empty > button {
+  font-size: 16px;
+}
+
+.search-empty .search-empty-hint {
+  margin-top: 12px;
+  color: #17679C;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+}
+
+.search-empty .search-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.search-empty .search-suggestions p {
+  width: 100%;
+  margin-bottom: 2px;
+}
+
+.search-empty .search-suggestions button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #D2E8F5;
+  border-radius: 999px;
+  background: #E3F4FC;
+  color: #17679C;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.search-empty .empty-icon img {
+  width: 26px;
+  height: 26px;
+}
+
+/* Sin la cruz nativa de los input type="search": ya tenemos el botón "Borrar". */
+.home-search input[type="search"],
+.all-search-box input[type="search"],
+.search-box input[type="search"] {
+  appearance: none;
+}
+
+.home-search input[type="search"]::-webkit-search-cancel-button,
+.all-search-box input[type="search"]::-webkit-search-cancel-button,
+.search-box input[type="search"]::-webkit-search-cancel-button {
+  display: none;
+}

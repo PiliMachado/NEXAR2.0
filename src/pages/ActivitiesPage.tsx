@@ -1,7 +1,16 @@
+import { useState } from "react"
 import { documentedActivities } from "@/catalog"
 import ActivityCard from "@/components/ActivityCard"
 import Filters from "@/components/Filters"
-import { matchesCatalogFilters } from "@/lib/activities"
+import { emptyCatalogFilters, matchesCatalogFilters } from "@/lib/activities"
+import {
+  activitiesLabel,
+  matchesSearch,
+  sortActivities,
+  sortOptions,
+  type SortOption,
+} from "@/lib/search"
+import "@/styles/search.css"
 import { type Activity, type CatalogFilters } from "@/types"
 
 type ActivitiesPageProps = {
@@ -34,27 +43,73 @@ export default function ActivitiesPage({
     "Arte y Manualidades": ["Pintura", "Crochet", "Tejido"],
     Ciencia: ["Neurociencia cognitiva", "Cosmología y física", "Antropología"],
   }
-  const filteredActivities = documentedActivities
+  const [query, setQuery] = useState("")
+  const [sort, setSort] = useState<SortOption>("suggested")
+  const [lastCategory, setLastCategory] = useState(selectedCategory)
+
+  // Al cambiar de categoría, la búsqueda empieza de cero.
+  if (selectedCategory !== lastCategory) {
+    setLastCategory(selectedCategory)
+    setQuery("")
+  }
+
+  const searchedActivities = documentedActivities
     .filter((activity) => activity.category === selectedCategory)
-    .filter((activity) => matchesCatalogFilters(activity, filters))
+    .filter((activity) => matchesSearch(activity, query))
     .sort(
       (first, second) =>
         (preferredOrder[selectedCategory]?.indexOf(first.name) ?? 0) -
         (preferredOrder[selectedCategory]?.indexOf(second.name) ?? 0),
     )
+  const filteredActivities = sortActivities(
+    searchedActivities.filter((activity) =>
+      matchesCatalogFilters(activity, filters),
+    ),
+    sort,
+    query,
+  )
+  const hasFilters = Object.values(filters).some((values) => values.length > 0)
+  const hiddenByFilters = searchedActivities.length - filteredActivities.length
+
+  const clearAll = () => {
+    setQuery("")
+    onFiltersChange(emptyCatalogFilters)
+  }
 
   return (
     <>
       <section className="search-area">
-        <p>Buscá tu actividad por nombre o por tu ubicación.</p>
-        <div className="search-box">
-          <span>⌕</span>
+        <p>Buscá tu actividad por nombre, barrio o institución.</p>
+        <form
+          className="search-box"
+          role="search"
+          onSubmit={(event) => event.preventDefault()}
+        >
+          <span aria-hidden="true">⌕</span>
           <input
-            aria-label="Buscar actividades"
-            placeholder="Escribe aquí tu actividad"
+            type="search"
+            enterKeyHint="search"
+            aria-label={`Buscar en ${selectedCategory}`}
+            placeholder="Escribí acá tu actividad"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
           />
-          <span className="pin">⌾</span>
-        </div>
+          {query ? (
+            <button
+              type="button"
+              className="search-clear-button"
+              onClick={() => setQuery("")}
+              aria-label="Borrar búsqueda"
+            >
+              <span aria-hidden="true">×</span>
+              Borrar
+            </button>
+          ) : (
+            <span className="pin" aria-hidden="true">
+              ⌾
+            </span>
+          )}
+        </form>
       </section>
       <main className="activities-layout">
         <Filters
@@ -70,10 +125,8 @@ export default function ActivitiesPage({
           onShowMap={(neighborhoods = []) => {
             const mapFilters = { ...filters, neighborhoods }
             onShowMap(
-              documentedActivities.filter(
-                (activity) =>
-                  activity.category === selectedCategory &&
-                  matchesCatalogFilters(activity, mapFilters),
+              searchedActivities.filter((activity) =>
+                matchesCatalogFilters(activity, mapFilters),
               ),
               neighborhoods,
             )
@@ -81,8 +134,23 @@ export default function ActivitiesPage({
         />
         <section className="results">
           <div className="results-heading">
-            <h1>{filteredActivities.length} actividades encontradas</h1>
-            <span>Ordenar: Más cercanas</span>
+            <h1 aria-live="polite">
+              {activitiesLabel(filteredActivities.length)}{" "}
+              {filteredActivities.length === 1 ? "encontrada" : "encontradas"}
+            </h1>
+            <label className="results-sort">
+              Ordenar:
+              <select
+                value={sort}
+                onChange={(event) => setSort(event.target.value as SortOption)}
+              >
+                {sortOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
           <button
             className="active-filter"
@@ -92,17 +160,45 @@ export default function ActivitiesPage({
             {selectedCategory}
             <span>×</span>
           </button>
-          <div className="cards-grid">
-            {filteredActivities.map((activity) => (
-              <ActivityCard
-                key={activity.id}
-                activity={activity}
-                saved={savedIds.includes(activity.id)}
-                onToggle={onToggle}
-                onOpen={onOpen}
-              />
-            ))}
-          </div>
+          {filteredActivities.length === 0 ? (
+            <div className="empty-state search-empty">
+              <span className="empty-icon">
+                <img src="/assets/c1980.svg" alt="" />
+              </span>
+              <h3>No encontramos actividades con esa búsqueda</h3>
+              <p>
+                Probá con otra palabra, revisá cómo está escrita o quitá
+                algunos filtros.
+              </p>
+              {hasFilters && hiddenByFilters > 0 && (
+                <p className="search-empty-hint">
+                  Hay {activitiesLabel(hiddenByFilters)} con tu búsqueda si
+                  quitás los filtros.
+                </p>
+              )}
+              <button type="button" onClick={clearAll}>
+                Limpiar búsqueda y filtros
+              </button>
+              <div className="search-suggestions">
+                <p>¿No está en {selectedCategory}?</p>
+                <button type="button" onClick={onShowAll}>
+                  Ver todas las actividades
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="cards-grid">
+              {filteredActivities.map((activity) => (
+                <ActivityCard
+                  key={activity.id}
+                  activity={activity}
+                  saved={savedIds.includes(activity.id)}
+                  onToggle={onToggle}
+                  onOpen={onOpen}
+                />
+              ))}
+            </div>
+          )}
         </section>
       </main>
     </>
