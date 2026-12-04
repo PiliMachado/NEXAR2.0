@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import nexarIsotype from "@/imports/Logotipo_infinito_en_tonos_azules.png"
 import { type Screen } from "@/types"
 
@@ -14,6 +14,18 @@ export default function Header({
   onAccount: () => void
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const toggleRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return
+      setMobileMenuOpen(false)
+      toggleRef.current?.focus()
+    }
+    document.addEventListener("keydown", closeOnEscape)
+    return () => document.removeEventListener("keydown", closeOnEscape)
+  }, [mobileMenuOpen])
 
   function handleNavigate(next: Screen) {
     setMobileMenuOpen(false)
@@ -31,6 +43,7 @@ export default function Header({
         <span>NEXAR</span>
       </button>
       <button
+        ref={toggleRef}
         className={mobileMenuOpen ? "nav-menu-toggle open" : "nav-menu-toggle"}
         onClick={() => setMobileMenuOpen((current) => !current)}
         aria-expanded={mobileMenuOpen}
@@ -56,7 +69,7 @@ export default function Header({
           className={screen === "how" ? "active" : ""}
           onClick={() => handleNavigate("how")}
         >
-          Como Funciona
+          Cómo funciona
         </button>
         <button
           className={screen === "about" ? "active" : ""}
@@ -75,15 +88,14 @@ export default function Header({
             screen === "profile" ? "nav-account active" : "nav-account"
           }
           onClick={() => {
+            // En celular el menú se cierra: el foco pasa al botón del menú para volver ahí al cerrar el registro.
+            if (mobileMenuOpen) toggleRef.current?.focus()
             setMobileMenuOpen(false)
             onAccount()
           }}
         >
-          <span className={accountActive ? "account-avatar" : "account-signup-icon"}>
-            <img
-              src={accountActive ? "/assets/38fc2.png" : "/assets/06909.svg"}
-              alt=""
-            />
+          <span className="account-signup-icon">
+            <img src="/assets/06909.svg" alt="" />
           </span>
           {accountActive ? "Cuenta" : "Crear cuenta"}
         </button>

@@ -168,7 +168,7 @@ button {
   gap: 10px;
   padding: 0;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -250,7 +250,7 @@ button {
   border-radius: 999px;
   background: #fff;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -285,7 +285,7 @@ button {
   gap: 10px;
   color: #17679C;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   text-transform: uppercase;
 }
@@ -310,7 +310,7 @@ button {
 .about-story-copy > p {
   margin: 0;
   color: #263238;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.65;
 }
 
@@ -344,7 +344,7 @@ button {
   background: #263238;
   color: #fff;
   font-family: "Inter:Medium", Inter, sans-serif;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .about-metrics {
@@ -384,7 +384,7 @@ button {
 }
 
 .about-metrics span {
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.25;
 }
 
@@ -408,14 +408,14 @@ button {
 .institution-cta strong,
 .how-cta strong {
   font-family: "Inter:Medium", Inter, sans-serif;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
 }
 
 .institution-cta span,
 .how-cta span {
   color: #E3F4FC;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .institution-cta button,
@@ -427,7 +427,7 @@ button {
   background: #17679C;
   color: #fff;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -459,7 +459,7 @@ button {
 .faq-heading > p {
   margin: 0;
   color: #667078;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.65;
 }
 
@@ -517,7 +517,7 @@ button {
 .how-steps p {
   margin: 0;
   color: #667078;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.65;
 }
 
@@ -552,7 +552,7 @@ button {
 }
 
 .faq-heading > p {
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .faq-list {
@@ -571,7 +571,7 @@ button {
 
 .faq-list article > button {
   width: 100%;
-  min-height: 40px;
+  min-height: 48px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -584,7 +584,7 @@ button {
 
 .faq-list article > button > strong {
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.25;
 }
@@ -615,7 +615,7 @@ button {
 .faq-list article > p {
   margin: 16px 0 0;
   color: #667078;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.65;
 }
 
@@ -652,7 +652,7 @@ button {
   max-width: 500px;
   margin: 0;
   color: #667078;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.65;
 }
 
@@ -690,13 +690,13 @@ button {
   gap: 6px;
   margin: 0;
   color: #667078;
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .contact-methods strong {
   color: #263238;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -726,7 +726,7 @@ button {
 .contact-form p {
   margin: 0;
   color: #667078;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.65;
 }
 
@@ -735,7 +735,7 @@ button {
   flex-direction: column;
   gap: 10px;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -749,7 +749,7 @@ button {
   color: #263238;
   background: #fff;
   font-family: "Inter:Regular", Inter, sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 400;
 }
 
@@ -780,7 +780,7 @@ button {
   background: #17679C;
   color: #fff;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -813,7 +813,7 @@ button {
 .contact-map-section p {
   margin: 0;
   color: #667078;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.65;
 }
 
@@ -853,13 +853,13 @@ button {
   background: #263238;
   color: #fff;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 600;
 }
 
 .contact-map > small {
   color: #667078;
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .public-page + footer,
@@ -900,8 +900,9 @@ button {
   position: absolute;
   top: 20px;
   right: 20px;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
+  flex: none;
   border: 0;
   border-radius: 999px;
   background: #E3F4FC;
@@ -941,7 +942,7 @@ button {
 .registration-heading small {
   color: #17679C;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.06em;
 }
@@ -957,7 +958,7 @@ button {
 .registration-intro {
   margin: 0;
   color: #667078;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.6;
 }
 
@@ -979,7 +980,7 @@ button {
   gap: 8px;
   color: #263238;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -993,7 +994,7 @@ button {
   color: #263238;
   background: #fff;
   font-family: "Inter:Regular", Inter, sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 400;
 }
 
@@ -1006,7 +1007,7 @@ button {
   margin: -8px 0 0;
   color: #9B3D31;
   font-family: "Inter:Medium", Inter, sans-serif;
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .registration-submit {
@@ -1017,13 +1018,13 @@ button {
   background: #17679C;
   color: #fff;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
 }
 
 .registration-note {
   color: #667078;
-  font-size: 12px;
+  font-size: 16px;
   text-align: center;
 }
 
@@ -1044,7 +1045,7 @@ button {
   gap: 12px;
   color: #17679C;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -1102,7 +1103,7 @@ button {
   background: #17679C;
   color: #fff;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -1112,13 +1113,13 @@ button {
 }
 
 .consultation-actions button:last-child {
-  min-height: 32px;
-  padding: 6px;
+  min-height: 44px;
+  padding: 8px 16px;
   border: 0;
   background: transparent;
   color: #17679C;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -1136,7 +1137,7 @@ button {
   gap: 8px;
   margin-bottom: 32px;
   color: #667078;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .flow-breadcrumbs img {
@@ -1193,7 +1194,7 @@ button {
   background: #E3F4FC;
   color: #17679C;
   font-family: "Inter:Bold", Inter, sans-serif;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -1218,7 +1219,7 @@ button {
   align-items: center;
   gap: 16px;
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .payment-details img {
@@ -1272,7 +1273,7 @@ button {
   background: transparent;
   color: #667078;
   font-family: "Inter:Medium", Inter, sans-serif;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .payment-tabs button.active {
@@ -1299,7 +1300,7 @@ button {
   flex-direction: column;
   gap: 8px;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -1313,7 +1314,7 @@ button {
   color: #263238;
   background: #fff;
   font-family: "Inter:Regular", Inter, sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 400;
 }
 
@@ -1334,7 +1335,7 @@ button {
   display: flex;
   justify-content: space-between;
   margin: 0;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .payment-pricing p:first-child span:first-child {
@@ -1366,7 +1367,7 @@ button {
   background: #17679C;
   color: #fff;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -1375,7 +1376,7 @@ button {
   align-items: center;
   gap: 8px;
   color: #667078;
-  font-size: 12px;
+  font-size: 16px;
 }
 
 .payment-submit img {
@@ -1465,12 +1466,12 @@ button {
 }
 
 .confirmation-badges > span {
-  font-size: 10px;
+  font-size: 14px;
 }
 
 .confirmation-badges > span:last-child {
   border: 1px solid #17679C;
-  font-size: 11px;
+  font-size: 14px;
   text-transform: none;
 }
 
@@ -1484,7 +1485,7 @@ button {
 
 .confirmation-activity p {
   gap: 12px;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .confirmation-activity p img {
@@ -1503,7 +1504,7 @@ button {
 .confirmation-amount span {
   color: #667078;
   font-family: "Inter:Medium", Inter, sans-serif;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .confirmation-amount strong {
@@ -1554,7 +1555,7 @@ button {
   border-radius: 8px;
   background: #E3F4FC;
   font-family: "Inter:Medium", Inter, sans-serif;
-  font-size: 13px;
+  font-size: 16px;
   text-align: center;
 }
 
@@ -1634,7 +1635,7 @@ button {
   outline: 0;
   color: #263238;
   background: transparent;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .home-search input::placeholder {
@@ -1652,7 +1653,7 @@ button {
   background: #17679C;
   color: #fff;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -1679,7 +1680,7 @@ button {
   border-radius: 999px;
   background: #fff;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -1720,7 +1721,7 @@ button {
 .home-section-heading p {
   margin: 0;
   color: #667078;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .home-section-heading button {
@@ -1729,7 +1730,7 @@ button {
   background: transparent;
   color: #17679C;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -1797,7 +1798,7 @@ button {
 }
 
 .home-card-heading .category {
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .home-card-heading h3,
@@ -1817,13 +1818,13 @@ button {
 
 .home-card-heading .cost {
   padding: 6px 16px;
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .home-card-place,
 .home-activity-card .schedule {
   margin: 0;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .home-card-place {
@@ -1840,7 +1841,7 @@ button {
   align-items: center;
   justify-content: space-between;
   padding-top: 4px;
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .home-card-footer > span {
@@ -1862,7 +1863,7 @@ button {
   background: transparent;
   color: #17679C;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -1886,7 +1887,7 @@ button {
 .all-search-area > p {
   margin: 0;
   color: #667078;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.65;
 }
 
@@ -1924,7 +1925,7 @@ button {
   outline: 0;
   background: transparent;
   color: #263238;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .all-search-box input::placeholder {
@@ -1940,7 +1941,7 @@ button {
   background: #17679C;
   color: #fff;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -1955,7 +1956,7 @@ button {
   background: #17679C;
   color: #fff;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1999,7 +2000,7 @@ button {
 }
 
 .all-activities-layout fieldset label {
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .all-activities-layout fieldset input {
@@ -2017,7 +2018,7 @@ button {
   border: 1px solid #D2E8F5;
   border-radius: 8px;
   background: #fff;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .zone-selector.open {
@@ -2046,7 +2047,7 @@ button {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 10px;
-  font-size: 12px;
+  font-size: 16px;
 }
 
 .zone-options-heading button {
@@ -2056,7 +2057,7 @@ button {
   background: transparent;
   color: #17679C;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 11px;
+  font-size: 16px;
 }
 
 .neighborhood-list {
@@ -2072,7 +2073,7 @@ button {
   display: flex;
   align-items: center;
   color: #46525B;
-  font-size: 12px;
+  font-size: 16px;
 }
 
 .neighborhood-list input {
@@ -2084,15 +2085,17 @@ button {
 
 .zone-options .apply-zone-filter {
   width: 100%;
-  min-height: 42px;
+  min-height: 44px;
+  height: auto;
   margin-top: 10px;
-  padding: 0 10px;
+  padding: 10px 12px;
   border: 0;
   border-radius: 8px;
+  line-height: 1.3;
   background: #263238;
   color: #fff;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 11px;
+  font-size: 16px;
 }
 
 .all-results {
@@ -2151,7 +2154,7 @@ button {
 }
 
 .listing-card-heading .category {
-  font-size: 13px;
+  font-size: 14px;
   white-space: nowrap;
 }
 
@@ -2165,14 +2168,14 @@ button {
 
 .listing-card-heading .cost {
   padding: 6px 16px;
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .listing-place,
 .listing-card .schedule {
   margin: 0;
   overflow: hidden;
-  font-size: 14px;
+  font-size: 16px;
   white-space: nowrap;
 }
 
@@ -2190,9 +2193,9 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
   padding-top: 4px;
-  font-size: 13px;
+  font-size: 16px;
   white-space: nowrap;
 }
 
@@ -2215,7 +2218,7 @@ button {
   background: transparent;
   color: #17679C;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -2233,7 +2236,7 @@ button {
   padding-top: 20px;
   color: #17679C;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .search-area {
@@ -2331,7 +2334,7 @@ button {
   background: #fff;
   box-shadow: 0 4px 12px rgba(38, 50, 56, 0.06);
   font-family: "Inter:Medium", Inter, sans-serif;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .filters {
@@ -2434,7 +2437,7 @@ fieldset input {
   place-items: center;
   border-radius: 999px;
   background: rgba(23, 103, 156, 0.12);
-  font-size: 13px;
+  font-size: 16px;
   line-height: 1;
 }
 
@@ -2462,7 +2465,7 @@ fieldset input {
   gap: 10px;
   margin: 0 auto 32px;
   color: #667078;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .detail-breadcrumb > span,
@@ -2504,7 +2507,7 @@ fieldset input {
   border-radius: 999px;
   background: #E3F4FC;
   color: #17679C;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .detail-layout {
@@ -2562,7 +2565,7 @@ fieldset input {
 
 .detail-layout fieldset label {
   min-height: 28px;
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .detail-layout fieldset input {
@@ -2597,7 +2600,7 @@ fieldset input {
   background: #E3F4FC;
   color: #17679C;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -2613,7 +2616,7 @@ fieldset input {
 .detail-intro p {
   margin: 0;
   color: #667078;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.65;
 }
 
@@ -2650,14 +2653,14 @@ fieldset input {
   flex-direction: column;
   gap: 10px;
   margin: 0;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.65;
 }
 
 .detail-comments strong {
   color: #667078;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 13px;
+  font-size: 16px;
   line-height: normal;
 }
 
@@ -2719,7 +2722,7 @@ fieldset input {
   color: #263238;
   box-shadow: 0 3px 10px rgba(38, 50, 56, 0.15);
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 12px;
+  font-size: 16px;
 }
 
 .detail-map:hover > strong {
@@ -2776,13 +2779,13 @@ fieldset input {
 .map-panel-heading p {
   margin: 0;
   color: #667078;
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .map-eyebrow {
   color: #17679C;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.08em;
 }
@@ -2803,7 +2806,7 @@ fieldset input {
   background: #E3F4FC;
   color: #17679C;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .map-zone-pill img {
@@ -2853,7 +2856,7 @@ fieldset input {
   background: #263238;
   color: #fff;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .map-result > span:last-child {
@@ -2866,14 +2869,14 @@ fieldset input {
 .map-result small {
   color: #17679C;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 10px;
+  font-size: 14px;
   text-transform: uppercase;
 }
 
 .map-result strong {
   overflow: hidden;
   font-family: "Inter:Medium", Inter, sans-serif;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2882,7 +2885,7 @@ fieldset input {
 .map-result > span:last-child > span {
   overflow: hidden;
   color: #667078;
-  font-size: 12px;
+  font-size: 16px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2919,7 +2922,7 @@ fieldset input {
   background: #fff;
   box-shadow: 0 7px 22px rgba(38, 50, 56, 0.14);
   font-family: "Inter:Medium", Inter, sans-serif;
-  font-size: 13px;
+  font-size: 16px;
   pointer-events: auto;
 }
 
@@ -3013,7 +3016,7 @@ fieldset input {
   color: #263238;
   box-shadow: 0 3px 9px rgba(38, 50, 56, 0.3);
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 10px;
+  font-size: 14px;
 }
 
 .map-marker:hover,
@@ -3060,7 +3063,7 @@ fieldset input {
 .map-activity-preview small {
   color: #17679C;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 9px;
+  font-size: 14px;
   text-transform: uppercase;
 }
 
@@ -3078,7 +3081,7 @@ fieldset input {
   max-width: 100%;
   overflow: hidden;
   color: #667078;
-  font-size: 11px;
+  font-size: 16px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -3091,7 +3094,7 @@ fieldset input {
   padding: 0;
   color: #17679C;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 12px;
+  font-size: 16px;
 }
 
 .map-activity-preview {
@@ -3117,8 +3120,8 @@ fieldset input {
 }
 
 .map-zoom button {
-  width: 42px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border: 0;
   background: #fff;
   font-size: 22px;
@@ -3162,14 +3165,14 @@ fieldset input {
 .detail-fact strong {
   color: #667078;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 13px;
+  font-size: 16px;
   text-transform: uppercase;
 }
 
 .detail-fact p {
   margin: 0;
   font-family: "Inter:Medium", Inter, sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 500;
   line-height: 1.25;
 }
@@ -3183,7 +3186,7 @@ fieldset input {
   background: #E3F4FC;
   color: #17679C;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -3195,7 +3198,7 @@ fieldset input {
   background: #17679C;
   color: #fff;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -3222,7 +3225,7 @@ fieldset input {
   background: #fff;
   color: #666;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -3261,7 +3264,7 @@ fieldset input {
 .detail-similar-heading p {
   margin: 10px 0 0;
   color: #667078;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .detail-similar-heading button {
@@ -3270,7 +3273,7 @@ fieldset input {
   background: transparent;
   color: #17679C;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -3578,10 +3581,10 @@ fieldset input {
 
 .profile-stats small {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
   color: #667078;
-  white-space: nowrap;
+  font-size: 16px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 .about-card {
@@ -3665,7 +3668,7 @@ fieldset input {
 .profile-panel-heading p {
   margin: 6px 0 0;
   color: #667078;
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .interest-options {
@@ -3685,7 +3688,7 @@ fieldset input {
   border-radius: 999px;
   background: #fff;
   color: #263238;
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .interest-options button.selected {
@@ -3704,7 +3707,7 @@ fieldset input {
   border-radius: 999px;
   background: #17679C;
   color: #fff;
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .profile-panel-card {
@@ -3732,7 +3735,7 @@ fieldset input {
   background: #E3F4FC;
   color: #17679C;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -3779,7 +3782,7 @@ fieldset input {
   overflow: hidden;
   color: #17679C;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 10px;
+  font-size: 14px;
   text-overflow: ellipsis;
   text-transform: uppercase;
   white-space: nowrap;
@@ -3788,7 +3791,7 @@ fieldset input {
 .completed-list strong {
   overflow: hidden;
   font-family: "Inter:Medium", Inter, sans-serif;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3797,7 +3800,7 @@ fieldset input {
 .completed-list > button > span:nth-child(2) > span {
   overflow: hidden;
   color: #667078;
-  font-size: 12px;
+  font-size: 16px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -3808,7 +3811,7 @@ fieldset input {
   background: #E3F4FC;
   color: #17679C;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -3838,7 +3841,7 @@ fieldset input {
   background: #E3F4FC;
   color: #17679C;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -3850,7 +3853,7 @@ fieldset input {
   display: block;
   overflow: hidden;
   font-family: "Inter:Medium", Inter, sans-serif;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3860,7 +3863,7 @@ fieldset input {
   margin: 5px 0 0;
   overflow: hidden;
   color: #667078;
-  font-size: 12px;
+  font-size: 16px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -3869,7 +3872,7 @@ fieldset input {
   display: block;
   margin-top: 7px;
   color: #17679C;
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .connections-list article > button {
@@ -3880,7 +3883,7 @@ fieldset input {
   background: #fff;
   color: #17679C;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -5328,7 +5331,7 @@ button.filter-legend.open span {
   border: 0;
   background: transparent;
   color: #667078;
-  font-size: 14px;
+  font-size: 16px;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -5371,7 +5374,7 @@ button.filter-legend.open span {
   border-radius: 999px;
   background: #fff;
   color: #17372f;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   line-height: normal;
   text-align: left;
@@ -5421,7 +5424,7 @@ button.filter-legend.open span {
   border-color: #17679C;
   background: #17679C;
   color: #fff;
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .card-media .cost.free {
@@ -5543,4 +5546,193 @@ button.filter-legend.open span {
   .map-topbar {
     display: none;
   }
+}
+
+/* ===== Legibilidad y accesibilidad (fix/legibilidad) ===== */
+
+/* Foco visible: anillo azul de la paleta en todo lo interactivo */
+.app-shell :is(button, a, [role="button"], summary, select, [tabindex]):focus-visible,
+.app-shell input[type="checkbox"]:focus-visible,
+.app-shell input[type="radio"]:focus-visible {
+  outline: 3px solid #17679C;
+  outline-offset: 2px;
+}
+
+.app-shell :is(input, textarea):not([type="checkbox"]):not([type="radio"]):focus-visible {
+  border-color: #17679C;
+  outline: 3px solid #17679C;
+  outline-offset: 1px;
+}
+
+/* Botones sobre fondo azul: anillo con separación blanca para que se distinga */
+.app-shell :is(.registration-submit, .detail-primary, .payment-submit > button, .consultation-actions button:first-child):focus-visible {
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+/* Buscadores: el anillo va en la cápsula completa, no en el campo interno */
+.app-shell :is(.home-search, .all-search-box, .search-box):focus-within {
+  outline: 3px solid #17679C;
+  outline-offset: 2px;
+}
+
+.app-shell :is(.home-search, .all-search-box, .search-box) input:not([type="checkbox"]):not([type="radio"]):focus-visible {
+  outline: none;
+}
+
+/* Registro: actividad elegida y errores por campo */
+.registration-activity strong {
+  color: #263238;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-weight: 600;
+}
+
+.registration-intro.registration-activity {
+  margin-top: -8px;
+}
+
+.registration-field-error {
+  color: #9B3D31;
+  font-family: "Inter:Medium", Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.registration-fields input[aria-invalid="true"] {
+  border-color: #9B3D31;
+}
+
+/* Marcadores del mapa: zona táctil de 44 px con el mismo punto visible */
+.map-marker {
+  top: calc(var(--marker-y) + var(--marker-dy, 0px));
+  left: calc(var(--marker-x) + var(--marker-dx, 0px));
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.map-marker > span {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 3px solid #fff;
+  border-radius: 999px;
+  background: #5BBDEB;
+  color: #263238;
+  box-shadow: 0 3px 9px rgba(38, 50, 56, 0.3);
+}
+
+.map-marker:hover,
+.map-marker.selected {
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.map-marker.selected > span {
+  width: 44px;
+  height: 44px;
+  box-shadow: 0 0 0 8px rgba(91, 189, 235, 0.22), 0 5px 12px rgba(38, 50, 56, 0.28);
+}
+
+.map-close-mobile {
+  flex: none;
+}
+
+/* Lista del mapa: botón para agrandarla (solo en celular) */
+.map-list-toggle {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
+  .map-results-panel {
+    overflow-y: auto;
+  }
+
+  .map-result-list {
+    flex: none;
+    overflow: visible;
+  }
+
+  .map-list-toggle {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 16px 14px;
+    padding: 0 14px;
+    border: 1px solid #D2E8F5;
+    border-radius: 999px;
+    background: #fff;
+    color: #17679C;
+    font-family: "Inter:Semi Bold", Inter, sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .map-list-toggle span {
+    transition: transform 0.2s ease;
+  }
+
+  .map-list-toggle[aria-expanded="true"] span {
+    transform: rotate(180deg);
+  }
+
+  .map-modal.list-expanded {
+    grid-template-rows: minmax(0, 1fr) minmax(260px, 38dvh);
+  }
+
+  .map-zone-pill {
+    margin-top: 16px;
+  }
+}
+
+/* Buscadores: texto a 16 px (evita el zoom automático de iOS) e ícono ⌕ del tamaño de los otros */
+.home-search input,
+.all-search-box input,
+.search-box input {
+  font-size: 16px;
+}
+
+.search-box > span:first-child {
+  width: 24px;
+  flex: none;
+  color: #17679C;
+  font-size: 26px;
+  line-height: 1;
+  text-align: center;
+}
+
+/* El aviso (toast) siempre por encima de los modales y del mapa (z-index 120) */
+.toast {
+  z-index: 140;
+}
+
+/* Opciones de filtros: casilla y texto alineados, fila táctil de 44 px */
+.filter-options > label,
+.neighborhood-list label {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  line-height: 1.3;
+}
+
+.app-shell .filter-options > label input[type="checkbox"],
+.app-shell .neighborhood-list input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  flex: none;
+  margin: 0;
+  accent-color: #17679C;
 }
