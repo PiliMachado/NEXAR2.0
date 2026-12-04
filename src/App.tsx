@@ -389,6 +389,9 @@ export default function App() {
           }}
           onShowActivityMap={showDetailMap}
           onPrimaryAction={startActivityFlow}
+          onChat={() =>
+            accountActive ? setShowConsultation(true) : startActivityFlow()
+          }
         />
       ) : screen === "payment" ? (
         <PaymentPage
