@@ -1,0 +1,11 @@
+{
+  "title": "NEXAR",
+  "description": "Discover and save activities for seniors in Montevideo, fostering engagement and preventing loneliness through an easy-to-use platform.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
