@@ -11,13 +11,21 @@ export default defineConfig(({ mode }) => {
   // .figma/make/deploy-preview passes `--mode development` for cached-preview builds.
   const emitSourcemaps = mode === 'development'
 
+  // GitHub Pages publica el sitio en /<repo>/: el workflow pasa PAGES_BASE.
+  const base = process.env.PAGES_BASE
+    ? process.env.PAGES_BASE
+    : process.env.FIGMA_PUBLIC_URL
+      ? `${process.env.FIGMA_PUBLIC_URL}/`
+      : '/'
+
   return {
-    base: process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : '/',
+    base,
     build: {
       sourcemap: emitSourcemaps ? 'inline' : false,
       minify: !emitSourcemaps,
     },
     plugins: [
+      prefixPublicAssets(base),
 react(),
       tailwindcss(),
       figmaSiteConfiguration(siteConfiguration),
@@ -55,6 +63,23 @@ react(),
     },
   }
 })
+
+/**
+ * El código usa rutas absolutas a public/ ("/assets/foto.png"). Si el sitio
+ * se publica en una subcarpeta (GitHub Pages), les antepone la base.
+ */
+function prefixPublicAssets(base: string): Plugin {
+  return {
+    name: 'nexar-prefix-public-assets',
+    enforce: 'pre',
+    transform(code, id) {
+      if (base === '/' || id.includes('/node_modules/')) return null
+      if (!/\.(tsx?|jsx?|css)(\?|$)/.test(id)) return null
+      const next = code.replace(/(["'`(])\/assets\//g, `$1${base}assets/`)
+      return next === code ? null : { code: next, map: null }
+    },
+  }
+}
 
 type FigmaSiteConfiguration = {
   title?: string
