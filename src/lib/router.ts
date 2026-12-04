@@ -15,6 +15,7 @@ export type Route =
   | { screen: "how" }
   | { screen: "about" }
   | { screen: "contact" }
+  | { screen: "institution" }
 
 /** Pasa un texto a slug de URL: "Arte y Manualidades" → "arte-y-manualidades". */
 export function slugify(text: string) {
@@ -32,6 +33,7 @@ const simpleScreens: Record<string, Route> = {
   "como-funciona": { screen: "how" },
   "sobre-astur": { screen: "about" },
   contacto: { screen: "contact" },
+  institucion: { screen: "institution" },
 }
 
 function safeDecode(value: string) {
@@ -99,6 +101,8 @@ export function routeToHash(route: Route): string {
       return "#/sobre-astur"
     case "contact":
       return "#/contacto"
+    case "institution":
+      return "#/institucion"
   }
 }
 
@@ -110,6 +114,7 @@ export function simpleRoute(screen: Screen): Route | null {
     case "how":
     case "about":
     case "contact":
+    case "institution":
       return { screen }
     case "allActivities":
       return { screen: "allActivities" }
