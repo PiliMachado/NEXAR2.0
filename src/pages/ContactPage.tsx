@@ -1,8 +1,53 @@
 import { useState } from "react"
 import PublicBackButton from "@/components/PublicBackButton"
 
+type ContactField = "name" | "contact" | "message"
+
+const errorBorder = { borderColor: "#9B3D31" }
+
+function contactError(value: string) {
+  const text = value.trim()
+  if (!text) return "Escribí tu email o tu celular para que podamos responderte."
+  if (text.includes("@")) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(text)
+      ? ""
+      : "Revisá el email: tiene que ser como nombre@correo.com."
+  }
+  const digits = text.replace(/[\s.()-]/g, "").replace(/^\+?598/, "")
+  if (!/^\d+$/.test(digits)) {
+    return "Escribí un email o un número de celular, sin letras."
+  }
+  return /^0?9\d{7}$/.test(digits)
+    ? ""
+    : "Revisá el celular: tiene que tener 9 números y empezar con 09."
+}
+
+function validate(values: Record<ContactField, string>) {
+  return {
+    name: values.name.trim() ? "" : "Escribí tu nombre.",
+    contact: contactError(values.contact),
+    message: values.message.trim() ? "" : "Escribí tu consulta.",
+  }
+}
+
 export default function ContactPage({ onBack }: { onBack: () => void }) {
   const [submitted, setSubmitted] = useState(false)
+  const [values, setValues] = useState<Record<ContactField, string>>({
+    name: "",
+    contact: "",
+    message: "",
+  })
+  const [errors, setErrors] = useState<Record<ContactField, string>>({
+    name: "",
+    contact: "",
+    message: "",
+  })
+
+  function update(field: ContactField, value: string) {
+    setValues((current) => ({ ...current, [field]: value }))
+    if (errors[field]) setErrors((current) => ({ ...current, [field]: "" }))
+    if (submitted) setSubmitted(false)
+  }
 
   return (
     <main className="public-page contact-page">
@@ -40,8 +85,21 @@ export default function ContactPage({ onBack }: { onBack: () => void }) {
         </div>
         <form
           className="contact-form"
+          noValidate
           onSubmit={(event) => {
             event.preventDefault()
+            const nextErrors = validate(values)
+            setErrors(nextErrors)
+            const firstInvalid = (Object.keys(nextErrors) as ContactField[]).find(
+              (field) => nextErrors[field],
+            )
+            if (firstInvalid) {
+              event.currentTarget
+                .querySelector<HTMLElement>(`[name="${firstInvalid}"]`)
+                ?.focus()
+              return
+            }
+            setValues({ name: "", contact: "", message: "" })
             setSubmitted(true)
           }}
         >
@@ -55,7 +113,47 @@ export default function ContactPage({ onBack }: { onBack: () => void }) {
           </div>
           <label>
             Nombre
-            <input name="name" placeholder="Tu nombre" required />
+            <input
+              name="name"
+              placeholder="Tu nombre"
+              autoComplete="name"
+              required
+              value={values.name}
+              onChange={(event) => update("name", event.target.value)}
+              aria-invalid={Boolean(errors.name)}
+              aria-describedby={errors.name ? "contact-name-error" : undefined}
+              style={errors.name ? errorBorder : undefined}
+            />
+            {errors.name && (
+              <span id="contact-name-error" className="registration-error" role="alert">
+                {errors.name}
+              </span>
+            )}
+          </label>
+          <label>
+            Email o celular
+            <input
+              name="contact"
+              placeholder="nombre@correo.com o 099 123 456"
+              autoComplete="email"
+              required
+              value={values.contact}
+              onChange={(event) => update("contact", event.target.value)}
+              aria-invalid={Boolean(errors.contact)}
+              aria-describedby={
+                errors.contact ? "contact-contact-error" : undefined
+              }
+              style={errors.contact ? errorBorder : undefined}
+            />
+            {errors.contact && (
+              <span
+                id="contact-contact-error"
+                className="registration-error"
+                role="alert"
+              >
+                {errors.contact}
+              </span>
+            )}
           </label>
           <label>
             Mensaje
@@ -63,7 +161,23 @@ export default function ContactPage({ onBack }: { onBack: () => void }) {
               name="message"
               placeholder="¿En qué podemos ayudarte?"
               required
+              value={values.message}
+              onChange={(event) => update("message", event.target.value)}
+              aria-invalid={Boolean(errors.message)}
+              aria-describedby={
+                errors.message ? "contact-message-error" : undefined
+              }
+              style={errors.message ? errorBorder : undefined}
             />
+            {errors.message && (
+              <span
+                id="contact-message-error"
+                className="registration-error"
+                role="alert"
+              >
+                {errors.message}
+              </span>
+            )}
           </label>
           <button type="submit">
             {submitted ? "Enviar otra consulta" : "Enviar consulta"}

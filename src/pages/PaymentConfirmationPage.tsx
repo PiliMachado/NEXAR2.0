@@ -9,6 +9,8 @@ export default function PaymentConfirmationPage({
   onHome: () => void
 }) {
   const price = detail.detailCost
+  const institution = detail.activity.institution.replace(/\s*·\s*Verificada$/, "")
+  const isVirtual = /zoom|virtual|whatsapp/i.test(detail.detailPlace)
 
   function downloadReceipt() {
     const receipt = [
@@ -17,6 +19,7 @@ export default function PaymentConfirmationPage({
       detail.detailSchedule,
       detail.detailPlace,
       `Total abonado: ${price}`,
+      `Institución: ${institution}`,
     ].join("\n")
     const url = URL.createObjectURL(
       new Blob([receipt], { type: "text/plain;charset=utf-8" }),
@@ -68,6 +71,16 @@ export default function PaymentConfirmationPage({
         <div className="confirmation-actions">
           <button onClick={onHome}>Volver al inicio</button>
           <button onClick={downloadReceipt}>Descargar comprobante</button>
+          <div>
+            <img src="/assets/4aa83.svg" alt="" />
+            <span>
+              <strong>Qué hacer ahora:</strong>{" "}
+              {isVirtual
+                ? "conectate 10 minutos antes del inicio y tené tu cédula a mano."
+                : `presentate en ${detail.detailPlace} 10 minutos antes del inicio, con tu cédula de identidad.`}{" "}
+              Si tenés dudas, consultá a {institution}.
+            </span>
+          </div>
           <div>
             <img src="/assets/0b54a.svg" alt="" />
             Te mandamos la confirmación por email y por WhatsApp, para que la

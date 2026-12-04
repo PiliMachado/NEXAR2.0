@@ -51,7 +51,7 @@ export default function HowItWorksPage({
             <span>Preguntas frecuentes</span>
             <h2>Antes de empezar</h2>
             <p>
-              Resolvemos las dudas más comunes para que podás usar la plataforma
+              Resolvemos las dudas más comunes para que puedas usar la plataforma
               con tranquilidad.
             </p>
           </div>

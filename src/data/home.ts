@@ -1,3 +1,8 @@
+import { catalogCost } from "@/catalog"
+
+// El costo sale siempre del catálogo (catalog.ts) para no duplicarlo.
+const costOf = (catalogId: string) => catalogCost(catalogId) ?? "A confirmar"
+
 export const homeCategories = [
   { label: "Actividad física", icon: "351bf.svg" },
   { label: "Arte y Manualidades", icon: "c7a1a.svg" },
@@ -17,7 +22,7 @@ export const homeActivities = [
     name: "Yoga",
     place: "Centro Comunal La Blanqueada",
     schedule: "Mar y jue · 10:00 hs",
-    cost: "Consultar $",
+    cost: costOf("catalog-54"),
     image: "/assets/92e7d.png",
   },
   {
@@ -26,7 +31,7 @@ export const homeActivities = [
     name: "Pintura",
     place: "Parque Rodó",
     schedule: "Miércoles · 15:00 hs",
-    cost: "Consultar $",
+    cost: costOf("catalog-55"),
     image: "/assets/558d1.png",
   },
   {
@@ -35,7 +40,7 @@ export const homeActivities = [
     name: "Primeros pasos de Tango",
     place: "Campus 8, Cordón",
     schedule: "Martes · 14:45 hs",
-    cost: "Consultar $",
+    cost: costOf("catalog-56"),
     image: "/assets/cb3b9.png",
   },
   {
@@ -44,7 +49,7 @@ export const homeActivities = [
     name: "Crochet",
     place: "Sede Eduardo Acevedo",
     schedule: "Martes · 14:30 hs",
-    cost: "Consultar $",
-    image: "/assets/92e7d.png",
+    cost: costOf("catalog-5"),
+    image: "/assets/b9558.png",
   },
 ]
