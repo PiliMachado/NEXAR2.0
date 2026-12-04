@@ -1,3 +1,4 @@
+import { institutionActivityExtra } from "@/lib/institutionActivities"
 import { activityDetails, type ActivityDetail } from "@/activityDetails"
 import { activityDescriptions } from "@/activityDescriptions"
 import { documentedActivities } from "@/catalog"
@@ -153,7 +154,11 @@ export default function DetailPage({
           <div className="detail-intro">
             <span>{detail.activity.category}</span>
             <h1>{detail.activity.name}</h1>
-            <p>{activityDescriptions[detail.activity.name] ?? detail.description}</p>
+            <p>
+              {institutionActivityExtra(detail.activity.id)
+                ? detail.description
+                : (activityDescriptions[detail.activity.name] ?? detail.description)}
+            </p>
           </div>
           {testimonial && (
             <div className="detail-comments">

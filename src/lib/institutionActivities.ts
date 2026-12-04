@@ -426,6 +426,9 @@ export function toCatalogActivity(activity: InstitutionActivity): CatalogActivit
     cost: activity.cost,
     institution: activity.institution,
     image: activity.image,
+    extraCategories: activity.details.extraCategories?.length
+      ? activity.details.extraCategories
+      : undefined,
   }
 }
 

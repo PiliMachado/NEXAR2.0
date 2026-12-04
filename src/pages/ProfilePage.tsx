@@ -235,10 +235,12 @@ function EmptyTab({
   )
 }
 
-function confirmLogout(onLogout: () => void) {
+function confirmLogout(onLogout: () => void, isInstitution = false) {
   if (
     window.confirm(
-      "¿Querés cerrar sesión? Se van a borrar de este dispositivo tu cuenta y tus guardadas.",
+      isInstitution
+        ? "¿Querés cerrar sesión? Podés volver a ingresar con tu usuario y contraseña."
+        : "¿Querés cerrar sesión? Se van a borrar de este dispositivo tu cuenta y tus guardadas.",
     )
   ) {
     saveInterests([])
@@ -306,7 +308,7 @@ export default function ProfilePage({
     <button
       className="edit-button"
       style={{ marginTop: 16 }}
-      onClick={() => confirmLogout(onLogout)}
+      onClick={() => confirmLogout(onLogout, type === "institution")}
     >
       Cerrar sesión
     </button>

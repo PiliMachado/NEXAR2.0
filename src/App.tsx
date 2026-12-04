@@ -480,6 +480,7 @@ export default function App() {
               setSaved([])
               navigate(HOME)
             }}
+            onOpenProfile={() => navigate({ screen: "profile" })}
           />
         ) : (
         // Sin cuenta de institución: aviso para crearla o ingresar.

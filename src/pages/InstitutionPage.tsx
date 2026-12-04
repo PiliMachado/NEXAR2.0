@@ -23,6 +23,8 @@ type InstitutionPageProps = {
   onViewActivity?: (activity: CatalogActivity) => void
   onBack?: () => void
   onLogout?: () => void
+  /** Abre el perfil de la institución (datos y cambio de contraseña). */
+  onOpenProfile?: () => void
 }
 
 type KindFilter = "all" | ActivityKind
@@ -54,6 +56,7 @@ export default function InstitutionPage({
   onViewActivity,
   onBack,
   onLogout,
+  onOpenProfile,
 }: InstitutionPageProps) {
   const [activities, setActivities] = useState<InstitutionActivity[]>(() =>
     loadInstitutionActivities(institutionName),
@@ -139,8 +142,24 @@ export default function InstitutionPage({
                 <strong>{nexarUser}</strong>
               </p>
             )}
+            {onOpenProfile && (
+              <button type="button" className="inst-secondary-button" onClick={onOpenProfile}>
+                Mis datos y contraseña
+              </button>
+            )}
             {onLogout && (
-              <button type="button" className="inst-secondary-button" onClick={onLogout}>
+              <button
+                type="button"
+                className="inst-secondary-button"
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      "¿Querés cerrar sesión? Podés volver a ingresar con tu usuario y contraseña.",
+                    )
+                  )
+                    onLogout()
+                }}
+              >
                 Cerrar sesión
               </button>
             )}

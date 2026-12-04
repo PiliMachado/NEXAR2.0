@@ -439,8 +439,25 @@ export default function RegistrationModal({
             />
           )}
 
+          {!activityName && !isInstitution && (
+            <button
+              type="button"
+              className="account-link-button"
+              onClick={() => {
+                changeType("institution")
+                goToStep("login")
+              }}
+            >
+              ¿Sos una institución y ya tenés cuenta? Ingresá acá
+            </button>
+          )}
+
           {!isInstitution && (
-            <p className="registration-intro">{intros[type]}</p>
+            <p className="registration-intro">
+              {type === "senior" && !activityName
+                ? "Creá tu cuenta para guardar actividades y anotarte. Te pedimos estos datos:"
+                : intros[type]}
+            </p>
           )}
 
           {type === "senior" && (

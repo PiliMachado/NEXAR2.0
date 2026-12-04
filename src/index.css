@@ -5759,3 +5759,13 @@ button.filter-legend.open span {
   margin: 0;
   accent-color: #17679C;
 }
+
+/* En pantallas anchas el aviso vuelve a ser una tarjeta en la esquina. */
+@media (min-width: 768px) {
+  .toast {
+    right: 40px;
+    bottom: 36px;
+    left: auto;
+    max-width: 440px;
+  }
+}

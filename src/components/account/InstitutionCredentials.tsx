@@ -35,7 +35,17 @@ function CredentialRow({ label, value }: { label: string; value: string }) {
     <div className="account-credential">
       <div>
         <span>{label}</span>
-        <code>{value}</code>
+        <code>
+          {/* Si no entra en una línea, corta antes de la @ y no a mitad de palabra. */}
+          {value.includes("@") ? (
+            <>
+              {value.split("@")[0]}
+              <wbr />@{value.split("@")[1]}
+            </>
+          ) : (
+            value
+          )}
+        </code>
       </div>
       <button
         type="button"

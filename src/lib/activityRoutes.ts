@@ -10,7 +10,12 @@ import { type Activity } from "@/types"
 export function buildDetail(activity: Activity): ActivityDetail {
   const byId = activityDetails.find((detail) => detail.activity.id === activity.id)
   if (byId) return byId
-  const documentedDetail = findActivityDetail(activity.name)
+  // Actividades cargadas por instituciones: siempre su propia ficha,
+  // aunque el nombre coincida con una del catálogo.
+  const isInstitutionActivity = Boolean(institutionActivityExtra(activity.id))
+  const documentedDetail = isInstitutionActivity
+    ? undefined
+    : findActivityDetail(activity.name)
   // Misma actividad en otra sede: se reutiliza la descripción de la ficha,
   // pero con el lugar, horario, costo e institución de esta sede.
   if (documentedDetail) {
