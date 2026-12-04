@@ -1,3 +1,4 @@
+import { institutionActivityExtra } from "@/lib/institutionActivities"
 import { activityDetails, findActivityDetail, type ActivityDetail } from "@/activityDetails"
 import { catalogActivities } from "@/catalog"
 import { homeCategories } from "@/data/home"
@@ -28,9 +29,11 @@ export function buildDetail(activity: Activity): ActivityDetail {
           : documentedDetail.cta,
     }
   }
+  const institutionExtra = institutionActivityExtra(activity.id)
   return {
     activity,
     description:
+      institutionExtra?.description ??
       "Conocé la propuesta, el lugar y el horario de esta actividad. Podés guardarla en tu perfil o contactar a la institución para recibir más información.",
     detailPlace: activity.place,
     detailSchedule: activity.schedule,
@@ -79,7 +82,10 @@ export function activitySlug(activity: Activity) {
 }
 
 export function findDetailBySlug(slug: string): ActivityDetail | null {
-  const activity = activityBySlug.get(slug)
+  const activity =
+    activityBySlug.get(slug) ??
+    // Actividades cargadas por instituciones (se suman al catálogo después).
+    catalogActivities.find((item) => activitySlug(item) === slug)
   return activity ? buildDetail(activity) : null
 }
 

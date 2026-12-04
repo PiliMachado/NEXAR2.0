@@ -1,3 +1,4 @@
+import { institutionActivityExtra } from "@/lib/institutionActivities"
 // Fechas de Comienzo / Fin de cada actividad, por id.
 // Solo se cargan fechas que ya figuran en la actividad: las charlas de fecha
 // única empiezan y terminan el mismo día. Los cursos semanales todavía no
@@ -48,6 +49,6 @@ export function getActivityDates(id: string): ActivityDates | undefined {
 /** Texto de la fila "Comienzo / Fin" de la ficha. */
 export function activityDateRange(id: string) {
   const dates = getActivityDates(id)
-  if (!dates) return dateToConfirm
+  if (!dates) return institutionActivityExtra(id)?.dateRange ?? dateToConfirm
   return `${dates.start} / ${dates.end}`
 }

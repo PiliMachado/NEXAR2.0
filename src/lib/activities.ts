@@ -144,3 +144,8 @@ export function getMapPosition(activity: Activity): [number, number] {
     Math.max(6, Math.min(94, base[1] + ((seed % 5) - 2) * 4)),
   ]
 }
+
+export const monthNames = [
+  "enero", "febrero", "marzo", "abril", "mayo", "junio",
+  "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+]

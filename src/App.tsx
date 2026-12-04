@@ -5,6 +5,8 @@ import ConsultationModal from "@/components/ConsultationModal"
 import Footer from "@/components/Footer"
 import Header from "@/components/Header"
 import InstitutionPanelPlaceholder from "@/components/account/InstitutionPanelPlaceholder"
+import InstitutionPage from "@/pages/InstitutionPage"
+import { syncInstitutionCatalog } from "@/lib/catalogSync"
 import MapModal from "@/components/MapModal"
 import RegistrationModal from "@/components/RegistrationModal"
 import Toast from "@/components/Toast"
@@ -126,6 +128,7 @@ export default function App() {
   // Atrás / adelante del navegador y links con hash.
   useEffect(() => {
     function onHashChange() {
+      syncInstitutionCatalog()
       const parsed = parseHash(window.location.hash)
       const resolved = resolveRoute(parsed, accountActiveRef.current)
       const hash = routeToHash(resolved)
@@ -460,15 +463,33 @@ export default function App() {
       ) : screen === "contact" ? (
         <ContactPage onBack={() => navigate(HOME)} />
       ) : screen === "institution" ? (
-        // CONTRATO: se reemplaza por <InstitutionPage /> (src/pages/InstitutionPage.tsx).
-        // Los datos de la institución están en `account` (type "institution",
-        // institutionName, nexarUser, name = responsable, phone, email).
+        account?.type === "institution" && account.institutionName ? (
+          <InstitutionPage
+            institutionName={account.institutionName}
+            nexarUser={account.nexarUser}
+            onViewActivity={(activity) => {
+              syncInstitutionCatalog()
+              openDetail(activity)
+            }}
+            onBack={() => {
+              syncInstitutionCatalog()
+              navigate(HOME)
+            }}
+            onLogout={() => {
+              setAccount(null)
+              setSaved([])
+              navigate(HOME)
+            }}
+          />
+        ) : (
+        // Sin cuenta de institución: aviso para crearla o ingresar.
         <InstitutionPanelPlaceholder
           account={account}
           onBack={() => navigate(HOME)}
           onProfile={() => navigate({ screen: "profile" })}
           onCreateAccount={openRegistration}
         />
+        )
       ) : (
         <ProfilePage
           // Se remonta al cambiar de cuenta, para leer los intereses nuevos.
