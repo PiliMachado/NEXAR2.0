@@ -87,6 +87,11 @@ function FieldError({ id, message }: { id: string; message: string }) {
   )
 }
 
+/** Charlas de fecha única ($1.500) se pagan una vez; los cursos ($6.000) son mensuales. */
+function paymentLabel(price: string) {
+  return price.includes("6.000") ? "Cuota mensual (primer mes)" : "Pago único"
+}
+
 export default function PaymentPage({
   detail,
   onConfirm,
@@ -144,7 +149,7 @@ export default function PaymentPage({
             </p>
           </div>
           <div className="payment-cost">
-            <span>Monto a pagar hoy</span>
+            <span>{paymentLabel(price)}</span>
             <strong>{price}</strong>
           </div>
         </aside>

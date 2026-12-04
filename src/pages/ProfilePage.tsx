@@ -11,6 +11,7 @@ type ProfilePageProps = {
   onExplore: () => void
   account: StoredAccount | null
   onCreateAccount: () => void
+  onLogout: () => void
 }
 
 const interestOptions = [
@@ -98,6 +99,7 @@ export default function ProfilePage({
   onExplore,
   account,
   onCreateAccount,
+  onLogout,
 }: ProfilePageProps) {
   const [activeTab, setActiveTab] = useState<
     "profile" | "about" | "completed" | "connections"
@@ -213,6 +215,22 @@ export default function ProfilePage({
               <small>Intereses</small>
             </div>
           </div>
+          <button
+            className="edit-button"
+            style={{ marginTop: 16 }}
+            onClick={() => {
+              if (
+                window.confirm(
+                  "¿Querés cerrar sesión? Se van a borrar de este dispositivo tu cuenta y tus guardadas.",
+                )
+              ) {
+                saveInterests([])
+                onLogout()
+              }
+            }}
+          >
+            Cerrar sesión
+          </button>
         </aside>
         <div className="profile-main">
           {(activeTab === "profile" || activeTab === "about") && (

@@ -422,6 +422,11 @@ export default function App() {
           onExplore={() => navigate({ screen: "allActivities" })}
           account={account}
           onCreateAccount={openRegistration}
+          onLogout={() => {
+            setAccount(null)
+            setSaved([])
+            navigate({ screen: "home" })
+          }}
         />
       )}
       <Footer />
@@ -444,9 +449,7 @@ export default function App() {
       )}
       {showRegistration && (
         <RegistrationModal
-          // Contrato con el agente de modales: RegistrationModal va a aceptar
-          // activityName. Se pasa con spread para que compile antes del merge.
-          {...({ activityName: pendingActivity?.name } as object)}
+          activityName={pendingActivity?.name}
           onClose={() => {
             setShowRegistration(false)
             setPendingActivity(null)

@@ -1,3 +1,4 @@
+import { catalogActivities } from "@/catalog"
 import PublicBackButton from "@/components/PublicBackButton"
 
 export default function AboutPage({
@@ -36,8 +37,8 @@ export default function AboutPage({
         <h2>Nuestro trabajo en cifras</h2>
         <div>
           {[
-            ["15", "años de trayectoria"],
-            ["86", "actividades activas"],
+            [String(new Date().getFullYear() - 2009), "años de trayectoria"],
+            [String(catalogActivities.length), "actividades activas"],
             ["4", "convenios institucionales"],
           ].map(([value, label]) => (
             <article key={label}>
