@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import useDialog from "@/lib/useDialog"
 
 export default function ConsultationModal({
   onClose,
@@ -7,13 +7,7 @@ export default function ConsultationModal({
   onClose: () => void
   onHome: () => void
 }) {
-  useEffect(() => {
-    function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose()
-    }
-    window.addEventListener("keydown", closeOnEscape)
-    return () => window.removeEventListener("keydown", closeOnEscape)
-  }, [onClose])
+  const dialogRef = useDialog<HTMLElement>(onClose)
 
   return (
     <div
@@ -22,14 +16,14 @@ export default function ConsultationModal({
       aria-modal="true"
       aria-labelledby="consultation-title"
     >
-      <section className="consultation-modal">
+      <section className="consultation-modal" ref={dialogRef}>
         <div className="consultation-label">
           <span>
             <img src="/assets/06909.svg" alt="" />
           </span>
           NEXAR COMUNIDAD
         </div>
-        <h2 id="consultation-title">Te damos la bienvenida a Nexar!</h2>
+        <h2 id="consultation-title">¡Te damos la bienvenida a Nexar!</h2>
         <div className="consultation-copy">
           <p>
             Ya sos parte de la comunidad{" "}
@@ -45,11 +39,11 @@ export default function ConsultationModal({
           </p>
         </div>
         <div className="consultation-actions">
-          <button onClick={onClose}>
-            Genial, explora más actividades!
+          <button type="button" onClick={onClose}>
+            ¡Genial, explorá más actividades!
             <img src="/assets/87f08.svg" alt="" />
           </button>
-          <button onClick={onHome}>Volver al inicio</button>
+          <button type="button" onClick={onHome}>Volver al inicio</button>
         </div>
       </section>
     </div>

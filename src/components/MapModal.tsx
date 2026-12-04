@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react"
 import { getMapPosition } from "@/lib/activities"
+import useDialog from "@/lib/useDialog"
 import { type Activity, type MapView } from "@/types"
 
 export default function MapModal({
@@ -19,13 +20,8 @@ export default function MapModal({
     view.activities.find((activity) => activity.id === selectedId) ??
     view.activities[0]
 
-  useEffect(() => {
-    function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose()
-    }
-    window.addEventListener("keydown", closeOnEscape)
-    return () => window.removeEventListener("keydown", closeOnEscape)
-  }, [onClose])
+  const dialogRef = useDialog<HTMLDivElement>(onClose)
+  const [listExpanded, setListExpanded] = useState(false)
 
   const mapStyle = {
     "--map-scale": zoom,
@@ -92,9 +88,15 @@ export default function MapModal({
     visibility: canvasWidth ? "visible" : "hidden",
   } as CSSProperties
 
+  // Separa los marcadores que quedarían encimados para que cada uno se pueda tocar (44 px).
+  const markerOffsets = spreadMarkers(positions, stageWidth, stageHeight, zoom)
+
   return (
     <div className="map-overlay" role="dialog" aria-modal="true" aria-label={view.title}>
-      <div className="map-modal">
+      <div
+        className={listExpanded ? "map-modal list-expanded" : "map-modal"}
+        ref={dialogRef}
+      >
         <aside className="map-results-panel">
           <div className="map-panel-heading">
             <div>
@@ -105,7 +107,12 @@ export default function MapModal({
                 {view.activities.length === 1 ? "ubicación" : "actividades con ubicación"}
               </p>
             </div>
-            <button className="map-close-mobile" onClick={onClose} aria-label="Cerrar mapa">
+            <button
+              className="map-close-mobile"
+              onClick={onClose}
+              aria-label="Cerrar mapa"
+              data-autofocus
+            >
               ×
             </button>
           </div>
@@ -114,6 +121,17 @@ export default function MapModal({
             {view.zone}
             <span>✓</span>
           </div>
+          {view.activities.length > 1 && (
+            <button
+              type="button"
+              className="map-list-toggle"
+              onClick={() => setListExpanded((current) => !current)}
+              aria-expanded={listExpanded}
+            >
+              {listExpanded ? "Achicar la lista y ver el mapa" : "Agrandar la lista"}
+              <span aria-hidden="true">⌄</span>
+            </button>
+          )}
           <div className="map-result-list">
             {view.activities.map((activity, index) => (
               <button
@@ -138,7 +156,7 @@ export default function MapModal({
               <img src="/assets/e07eb.svg" alt="" />
               <span>{view.zone}</span>
             </div>
-            <button onClick={onClose} aria-label="Cerrar mapa">
+            <button onClick={onClose} aria-label="Cerrar mapa" data-autofocus>
               ×
             </button>
           </div>
@@ -159,9 +177,12 @@ export default function MapModal({
             <div className="map-markers">
               {view.activities.map((activity, index) => {
                 const [x, y] = getMapPosition(activity)
+                const [dx, dy] = markerOffsets[index] ?? [0, 0]
                 const markerStyle = {
                   "--marker-x": `${x}%`,
                   "--marker-y": `${y}%`,
+                  "--marker-dx": `${dx}px`,
+                  "--marker-dy": `${dy}px`,
                 } as CSSProperties
                 return (
                   <button
@@ -171,9 +192,9 @@ export default function MapModal({
                     }
                     style={markerStyle}
                     onClick={() => setSelectedId(activity.id)}
-                    aria-label={`${activity.name}, ${activity.place}`}
+                    aria-label={`${index + 1}. ${activity.name}, ${activity.place}`}
                   >
-                    <span>{index + 1}</span>
+                    <span aria-hidden="true">{index + 1}</span>
                   </button>
                 )
               })}
@@ -221,4 +242,56 @@ export default function MapModal({
       </div>
     </div>
   )
+}
+
+/**
+ * Relaja las posiciones (en px del escenario) para que ningún par de marcadores quede
+ * a menos de 46 px en pantalla. Devuelve el desplazamiento de cada uno en px del escenario.
+ */
+function spreadMarkers(
+  positions: [number, number][],
+  stageWidth: number,
+  stageHeight: number,
+  zoom: number,
+): [number, number][] {
+  if (!stageWidth || positions.length < 2) return positions.map(() => [0, 0])
+  const minDistance = 46 / zoom
+  const margin = 24 / zoom
+  const base = positions.map(([x, y]) => [(x / 100) * stageWidth, (y / 100) * stageHeight])
+  const points = base.map(([x, y]) => [x, y])
+  for (let iteration = 0; iteration < 80; iteration += 1) {
+    let moved = false
+    for (let i = 0; i < points.length; i += 1) {
+      for (let j = i + 1; j < points.length; j += 1) {
+        let dx = points[j][0] - points[i][0]
+        let dy = points[j][1] - points[i][1]
+        let distance = Math.hypot(dx, dy)
+        if (distance >= minDistance) continue
+        if (distance < 0.01) {
+          // Mismo punto: se abren en un ángulo estable según el índice.
+          const angle = (j * 2.399) % (Math.PI * 2)
+          dx = Math.cos(angle)
+          dy = Math.sin(angle)
+          distance = 1
+        }
+        const push = (minDistance - distance) / 2
+        const ux = dx / distance
+        const uy = dy / distance
+        points[i][0] -= ux * push
+        points[i][1] -= uy * push
+        points[j][0] += ux * push
+        points[j][1] += uy * push
+        moved = true
+      }
+    }
+    for (const point of points) {
+      point[0] = Math.min(stageWidth - margin, Math.max(margin, point[0]))
+      point[1] = Math.min(stageHeight - margin, Math.max(margin, point[1]))
+    }
+    if (!moved) break
+  }
+  return points.map(([x, y], index) => [
+    Math.round(x - base[index][0]),
+    Math.round(y - base[index][1]),
+  ])
 }

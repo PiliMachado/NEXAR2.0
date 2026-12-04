@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { emptyCatalogFilters, montevideoNeighborhoods } from "@/lib/activities"
 import { type CatalogFilters, type CostFilter } from "@/types"
 
@@ -23,6 +23,21 @@ export default function Filters({
 }) {
   const [zoneOpen, setZoneOpen] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
+
+  // En celular el panel es un cajón: al abrir, el foco entra; Escape lo cierra y devuelve el foco.
+  useEffect(() => {
+    if (!filtersOpen) return
+    closeRef.current?.focus({ preventScroll: true })
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return
+      setFiltersOpen(false)
+      triggerRef.current?.focus()
+    }
+    document.addEventListener("keydown", closeOnEscape)
+    return () => document.removeEventListener("keydown", closeOnEscape)
+  }, [filtersOpen])
   const [openSections, setOpenSections] = useState<string[]>([])
   const isOpen = (id: string) => openSections.includes(id)
   const toggleSection = (id: string) =>
@@ -58,6 +73,7 @@ export default function Filters({
   return (
     <>
       <button
+        ref={triggerRef}
         className="mobile-filter-trigger"
         onClick={() => setFiltersOpen(true)}
         aria-expanded={filtersOpen}
@@ -67,8 +83,12 @@ export default function Filters({
       </button>
       <aside className={filtersOpen ? "filters mobile-open" : "filters"}>
       <button
+        ref={closeRef}
         className="mobile-filter-close"
-        onClick={() => setFiltersOpen(false)}
+        onClick={() => {
+          setFiltersOpen(false)
+          triggerRef.current?.focus()
+        }}
         aria-label="Cerrar filtros"
       >
         ×
