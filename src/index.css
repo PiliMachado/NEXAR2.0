@@ -812,7 +812,7 @@ button {
 
 .contact-map-section p {
   margin: 0;
-  color: #667078;
+  color: #5C666E;
   font-size: 16px;
   line-height: 1.65;
 }
@@ -858,7 +858,7 @@ button {
 }
 
 .contact-map > small {
-  color: #667078;
+  color: #5C666E;
   font-size: 16px;
 }
 
@@ -2665,7 +2665,7 @@ fieldset input {
 }
 
 .detail-comments strong {
-  color: #667078;
+  color: #5C666E;
   font-family: "Inter:Semi Bold", Inter, sans-serif;
   font-size: 16px;
   line-height: normal;

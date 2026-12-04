@@ -7,6 +7,9 @@ export type CatalogActivity = {
   cost: string
   institution: string
   image: string
+  // Categorías adicionales: la actividad también aparece en esos listados,
+  // pero la tarjeta muestra solo la categoría principal (category).
+  extraCategories?: string[]
 }
 
 export const documentedActivities: CatalogActivity[] = [
@@ -23,6 +26,7 @@ export const documentedActivities: CatalogActivity[] = [
   {
     id: "catalog-2",
     category: "Actividad física",
+    extraCategories: ["Intercambios Culturales"],
     name: "Primeros pasos de Tango",
     cost: "Consultar $",
     place: "Local Externo",
@@ -252,7 +256,7 @@ export const documentedActivities: CatalogActivity[] = [
   },
   {
     id: "catalog-25",
-    category: "Religión",
+    category: "Ciencia",
     name: "Ciencia y religión",
     cost: "$1.500",
     place: "Campus Punta del Este",
@@ -566,7 +570,8 @@ export const catalogActivities: CatalogActivity[] = [
   },
   {
     id: "catalog-56",
-    category: "Intercambios Culturales",
+    category: "Actividad física",
+    extraCategories: ["Intercambios Culturales"],
     name: "Primeros pasos de Tango",
     place: "Campus 8, Cordón",
     schedule: "Martes · 14:45 hs",

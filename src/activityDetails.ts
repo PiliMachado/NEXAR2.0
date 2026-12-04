@@ -79,6 +79,7 @@ const activityDetailSources: ActivityDetailSource[] = [
     activity: {
       id: "catalog-2",
       category: "Actividad física",
+      extraCategories: ["Intercambios Culturales"],
       name: "Primeros pasos de Tango",
       place: "Local Externo",
       schedule: "Martes, 14:45 hs",
@@ -123,7 +124,7 @@ const activityDetailSources: ActivityDetailSource[] = [
   {
     activity: {
       id: "catalog-25",
-      category: "Religión",
+      category: "Ciencia",
       name: "Ciencia y religión",
       place: "Campus Punta del Este — UCU",
       schedule: "18 sept · 15:00 hs",

@@ -13,13 +13,23 @@ function contactError(value: string) {
       ? ""
       : "Revisá el email: tiene que ser como nombre@correo.com."
   }
-  const digits = text.replace(/[\s.()-]/g, "").replace(/^\+?598/, "")
-  if (!/^\d+$/.test(digits)) {
+  const digits = text.replace(/[\s-]/g, "")
+  if (!/^\+?\d+$/.test(digits)) {
     return "Escribí un email o un número de celular, sin letras."
   }
-  return /^0?9\d{7}$/.test(digits)
+  return isUruguayanMobile(text)
     ? ""
     : "Revisá el celular: tiene que tener 9 números y empezar con 09."
+}
+
+// Misma regla que el registro: celular uruguayo de 9 dígitos que empieza con 09.
+// Acepta espacios y guiones, y el prefijo +598 opcional (con o sin el 0 inicial).
+function isUruguayanMobile(value: string) {
+  const digits = value.replace(/[\s-]/g, "")
+  const local = /^\+?598/.test(digits)
+    ? digits.replace(/^\+?598/, "").replace(/^(?!0)/, "0")
+    : digits
+  return /^09\d{7}$/.test(local)
 }
 
 function validate(values: Record<ContactField, string>) {

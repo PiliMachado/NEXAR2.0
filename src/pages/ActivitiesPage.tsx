@@ -2,7 +2,11 @@ import { useState } from "react"
 import { catalogActivities } from "@/catalog"
 import ActivityCard from "@/components/ActivityCard"
 import Filters from "@/components/Filters"
-import { emptyCatalogFilters, matchesCatalogFilters } from "@/lib/activities"
+import {
+  belongsToCategory,
+  emptyCatalogFilters,
+  matchesCatalogFilters,
+} from "@/lib/activities"
 import {
   activitiesLabel,
   matchesSearch,
@@ -53,14 +57,15 @@ export default function ActivitiesPage({
     setQuery("")
   }
 
+  // Las que no están en el orden preferido van después, en el orden del catálogo.
+  const orderRank = (name: string) => {
+    const index = preferredOrder[selectedCategory]?.indexOf(name) ?? -1
+    return index === -1 ? Number.MAX_SAFE_INTEGER : index
+  }
   const searchedActivities = catalogActivities
-    .filter((activity) => activity.category === selectedCategory)
+    .filter((activity) => belongsToCategory(activity, selectedCategory))
     .filter((activity) => matchesSearch(activity, query))
-    .sort(
-      (first, second) =>
-        (preferredOrder[selectedCategory]?.indexOf(first.name) ?? 0) -
-        (preferredOrder[selectedCategory]?.indexOf(second.name) ?? 0),
-    )
+    .sort((first, second) => orderRank(first.name) - orderRank(second.name))
   const filteredActivities = sortActivities(
     searchedActivities.filter((activity) =>
       matchesCatalogFilters(activity, filters),

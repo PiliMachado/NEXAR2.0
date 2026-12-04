@@ -9,6 +9,21 @@ export const emptyCatalogFilters: CatalogFilters = {
 
 export const nonMontevideoPlaces = ["Punta del Este", "Campus Salto", "Virtual", "Zoom"]
 
+// Categorías de una actividad: la principal más las adicionales
+// (p. ej. Tango está en "Actividad física" y en "Intercambios Culturales").
+export function activityCategories(
+  activity: Activity & { extraCategories?: string[] },
+) {
+  return [activity.category, ...(activity.extraCategories ?? [])]
+}
+
+export function belongsToCategory(
+  activity: Activity & { extraCategories?: string[] },
+  category: string,
+) {
+  return activityCategories(activity).includes(category)
+}
+
 export function isMontevideoActivity(activity: Activity) {
   return !nonMontevideoPlaces.some((place) => activity.place.includes(place))
 }
@@ -128,24 +143,4 @@ export function getMapPosition(activity: Activity): [number, number] {
     Math.max(4, Math.min(96, base[0] + ((seed % 7) - 3) * 3)),
     Math.max(6, Math.min(94, base[1] + ((seed % 5) - 2) * 4)),
   ]
-}
-
-export const monthNames = [
-  "enero", "febrero", "marzo", "abril", "mayo", "junio",
-  "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
-]
-
-// Fechas de ejemplo, estables por actividad (inicio en abril-junio, 3 a 6 meses de duración).
-
-export function activityDateRange(name: string) {
-  let hash = 0
-  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) % 100000
-  const startMonth = 3 + (hash % 3)
-  const startDay = 1 + (hash % 20)
-  const duration = 3 + (hash % 4)
-  const endMonth = startMonth + duration
-  const endDay = Math.min(28, startDay + 7)
-  const format = (day: number, month: number) =>
-    `${day} de ${monthNames[month % 12]} de 2026`
-  return `${format(startDay, startMonth)} / ${format(endDay, endMonth)}`
 }

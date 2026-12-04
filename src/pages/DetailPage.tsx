@@ -5,7 +5,12 @@ import Filters from "@/components/Filters"
 import ListingActivityCard from "@/components/ListingActivityCard"
 import { BookmarkIcon } from "@/components/icons"
 import { artsSimilarActivities, defaultSimilarActivities } from "@/data/similarActivities"
-import { activityDateRange } from "@/lib/activities"
+import { activityDateRange } from "@/data/activityDates"
+import { activityTestimonials } from "@/data/testimonials"
+import {
+  getActivityNeighborhood,
+  isMontevideoActivity,
+} from "@/lib/activities"
 import { type Activity, type CatalogFilters } from "@/types"
 
 function DetailFact({
@@ -30,6 +35,15 @@ function DetailFact({
   )
 }
 
+// "cerca del Centro", "cerca de Pocitos": algunos barrios se nombran con artículo.
+const neighborhoodsWithArticle = ["Centro", "Cordón", "Prado", "Parque Rodó", "Parque Batlle"]
+
+function nearNeighborhood(neighborhood: string) {
+  return neighborhoodsWithArticle.includes(neighborhood)
+    ? `del ${neighborhood}`
+    : `de ${neighborhood}`
+}
+
 function VerificationBadge() {
   return (
     <div className="detail-verification">
@@ -50,6 +64,7 @@ export default function DetailPage({
   onShowMap,
   onShowActivityMap,
   onPrimaryAction,
+  onChat,
   filters,
   onFiltersChange,
   onCategoryChange,
@@ -64,6 +79,7 @@ export default function DetailPage({
   onShowMap: (neighborhoods?: string[]) => void
   onShowActivityMap: () => void
   onPrimaryAction: () => void
+  onChat?: () => void
   filters: CatalogFilters
   onFiltersChange: (filters: CatalogFilters) => void
   onCategoryChange: (category?: string) => void
@@ -89,6 +105,10 @@ export default function DetailPage({
     }
     return activity
   })
+  const testimonial = activityTestimonials[detail.activity.id]
+  const similarIntro = isMontevideoActivity(detail.activity)
+    ? `Otras propuestas cerca ${nearNeighborhood(getActivityNeighborhood(detail.activity))} para seguir explorando.`
+    : `Otras propuestas de ${detail.activity.category} para seguir explorando.`
 
   return (
     <main className="detail-page">
@@ -135,17 +155,18 @@ export default function DetailPage({
             <h1>{detail.activity.name}</h1>
             <p>{activityDescriptions[detail.activity.name] ?? detail.description}</p>
           </div>
-          <div className="detail-comments">
-            <h2>Comentarios de otros mediadores</h2>
-            <div>
-              <img src="/assets/71355.svg" alt="" />
-              <p>
-                “Mi mamá va hace tres meses y le encantó, el grupo es muy
-                cálido”
-                <strong>Mariana, mediadora</strong>
-              </p>
+          {testimonial && (
+            <div className="detail-comments">
+              <h2>Comentarios de otros mediadores</h2>
+              <div>
+                <img src="/assets/71355.svg" alt="" />
+                <p>
+                  “{testimonial.quote}”
+                  <strong>{testimonial.author}</strong>
+                </p>
+              </div>
             </div>
-          </div>
+          )}
         </section>
 
         <aside className="detail-location">
@@ -167,7 +188,7 @@ export default function DetailPage({
             {detail.detailSchedule}
           </DetailFact>
           <DetailFact icon="/assets/calendar-range.svg" label="Comienzo / Fin">
-            {activityDateRange(detail.activity.name)}
+            {activityDateRange(detail.activity.id)}
           </DetailFact>
           <DetailFact icon="/assets/72cd1.svg" label="Costo">
             {detail.detailCost}
@@ -197,8 +218,8 @@ export default function DetailPage({
               <BookmarkIcon filled={saved} />
               {saved ? "Guardado" : "Guardar"}
             </button>
-            {/* Prototipo: "Chatear" inicia el mismo flujo que el botón principal. */}
-            <button onClick={onPrimaryAction}>
+            {/* "Chatear" abre la consulta si App la conecta; si no, sigue el flujo principal. */}
+            <button onClick={onChat ?? onPrimaryAction}>
               <img src="/assets/6a478.svg" alt="" />
               Chatear
             </button>
@@ -210,9 +231,7 @@ export default function DetailPage({
         <div className="detail-similar-heading">
           <div>
             <h2>Actividades similares</h2>
-            <p>
-              Otras propuestas cerca de La Blanqueada para seguir explorando.
-            </p>
+            <p>{similarIntro}</p>
           </div>
           <button onClick={onShowAll}>Ver todas las actividades →</button>
         </div>

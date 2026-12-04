@@ -1,14 +1,17 @@
 import { activityDescriptions } from "@/activityDescriptions"
 import {
+  activityCategories,
   getActivityNeighborhood,
   isMontevideoActivity,
   matchesCostFilters,
 } from "@/lib/activities"
-import { type Activity } from "@/types"
+import { type Activity, type CostFilter } from "@/types"
 
 // Búsqueda por texto del catálogo: insensible a mayúsculas y acentos, por palabras.
 // Cada palabra de la búsqueda tiene que aparecer en algún campo de la actividad
-// (nombre, categoría, lugar, barrio, institución o descripción).
+// (nombre, categorías, lugar, barrio, institución o descripción).
+// Las palabras de costo ("gratis", "sin costo", "pago", "consultar") se comparan
+// con el costo de la actividad: "pintura gratis" encuentra Pintura sin costo.
 
 export type SortOption = "suggested" | "name" | "free"
 
@@ -31,10 +34,45 @@ export function normalizeText(text: string) {
     .trim()
 }
 
-export function getSearchTokens(query: string) {
-  const tokens = normalizeText(query).split(" ").filter(Boolean)
+// Frases de costo (ya normalizadas). Las de dos palabras van primero.
+const costPhrases: { phrase: string; filter: CostFilter }[] = [
+  { phrase: "sin costo", filter: "free" },
+  { phrase: "sin cargo", filter: "free" },
+  { phrase: "con costo", filter: "paid" },
+  { phrase: "a consultar", filter: "consult" },
+  { phrase: "gratis", filter: "free" },
+  { phrase: "gratuito", filter: "free" },
+  { phrase: "gratuita", filter: "free" },
+  { phrase: "gratuitos", filter: "free" },
+  { phrase: "gratuitas", filter: "free" },
+  { phrase: "pago", filter: "paid" },
+  { phrase: "paga", filter: "paid" },
+  { phrase: "pagos", filter: "paid" },
+  { phrase: "pagas", filter: "paid" },
+  { phrase: "consultar", filter: "consult" },
+]
+
+// Separa de la búsqueda las frases de costo y devuelve el resto del texto.
+function splitCostTerms(query: string) {
+  let text = ` ${normalizeText(query)} `
+  const costs: CostFilter[] = []
+  for (const { phrase, filter } of costPhrases) {
+    while (text.includes(` ${phrase} `)) {
+      text = text.replace(` ${phrase} `, " ")
+      costs.push(filter)
+    }
+  }
+  return { text: text.trim(), costs }
+}
+
+function toTokens(text: string) {
+  const tokens = text.split(" ").filter(Boolean)
   const meaningful = tokens.filter((token) => !stopWords.has(token))
   return meaningful.length > 0 ? meaningful : tokens
+}
+
+export function getSearchTokens(query: string) {
+  return toTokens(normalizeText(query))
 }
 
 function searchFields(activity: Activity) {
@@ -44,7 +82,7 @@ function searchFields(activity: Activity) {
   return {
     name: normalizeText(activity.name),
     main: normalizeText(
-      `${activity.category} ${activity.place} ${neighborhood}`,
+      `${activityCategories(activity).join(" ")} ${activity.place} ${neighborhood}`,
     ),
     institution: normalizeText(activity.institution),
     description: normalizeText(activityDescriptions[activity.name] ?? ""),
@@ -53,11 +91,15 @@ function searchFields(activity: Activity) {
 
 // Devuelve 0 si la actividad no coincide; si coincide, un puntaje para ordenar por relevancia.
 export function searchScore(activity: Activity, query: string) {
-  const tokens = getSearchTokens(query)
-  if (tokens.length === 0) return 1
+  const { text, costs } = splitCostTerms(query)
+  const tokens = text ? toTokens(text) : []
+  if (tokens.length === 0 && costs.length === 0) return 1
+
+  // Cada palabra de costo tiene que coincidir con el costo de la actividad.
+  if (!costs.every((cost) => matchesCostFilters(activity, [cost]))) return 0
 
   const fields = searchFields(activity)
-  let score = 0
+  let score = costs.length * 3
   for (const token of tokens) {
     if (fields.name.includes(token)) score += 4
     else if (fields.main.includes(token)) score += 3
