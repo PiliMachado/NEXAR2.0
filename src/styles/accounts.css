@@ -1,0 +1,541 @@
+/*
+ * Cuentas: selector de tipo de cuenta, registro por perfil, perfil según tipo
+ * y placeholder del panel de institución. Reutiliza los colores, radios y
+ * tipografía de index.css (azul #17679C, celeste #E3F4FC, borde #D2E8F5).
+ */
+
+/* ---------- Registro: cuerpo con scroll y botón siempre visible ---------- */
+
+.registration-modal.account-registration {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.account-registration-body {
+  position: relative;
+  min-height: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 24px 16px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.account-registration-body .registration-close {
+  top: 16px;
+  right: 12px;
+}
+
+.account-registration-footer {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+  border-top: 1px solid #D2E8F5;
+  background: #fff;
+  box-shadow: 0 -8px 20px rgba(38, 50, 56, 0.06);
+}
+
+@media (min-width: 768px) {
+  .account-registration-body {
+    padding: 32px 32px 24px;
+  }
+
+  .account-registration-body .registration-close {
+    top: 20px;
+    right: 20px;
+  }
+
+  .account-registration-footer {
+    gap: 10px;
+    padding: 16px 32px 20px;
+  }
+}
+
+/* ---------- Selector de tipo de cuenta ---------- */
+
+.account-type-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.account-type-question {
+  margin: 0;
+  color: #263238;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.account-type-options {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.account-type-option {
+  position: relative;
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 44px 12px 14px;
+  border: 1.5px solid #D2E8F5;
+  border-radius: 14px;
+  background: #fff;
+  color: #263238;
+  text-align: left;
+  cursor: pointer;
+}
+
+.account-type-option.selected {
+  border-color: #17679C;
+  background: #E3F4FC;
+  box-shadow: 0 0 0 1px #17679C inset;
+}
+
+.account-type-option:focus-visible {
+  outline: 3px solid #17679C;
+  outline-offset: 2px;
+}
+
+.account-type-option.disabled {
+  border-style: dashed;
+  background: #F6F8F9;
+  color: #4A555C;
+  cursor: not-allowed;
+}
+
+.account-type-icon {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: #E3F4FC;
+  color: #17679C;
+}
+
+.account-type-option.selected .account-type-icon {
+  background: #fff;
+}
+
+.account-type-option.disabled .account-type-icon {
+  background: #E8ECEE;
+  color: #4A555C;
+}
+
+.account-type-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.account-type-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.account-type-text strong {
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.account-type-option.selected .account-type-text strong {
+  color: #0B4F7A;
+}
+
+.account-type-text > span {
+  color: #4A555C;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.account-type-check {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #17679C;
+  color: #fff;
+  font-size: 14px;
+  transform: translateY(-50%);
+}
+
+@media (min-width: 768px) {
+  .account-type-options {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .account-type-option {
+    min-height: 150px;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .account-type-check {
+    top: 16px;
+    transform: none;
+  }
+}
+
+/* ---------- Campos del registro por perfil ---------- */
+
+.account-form-section {
+  margin: 8px 0 -4px;
+  padding-top: 16px;
+  border-top: 1px solid #D2E8F5;
+  color: #17679C;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.account-form-section:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.account-chip-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.account-chip-group legend {
+  padding: 0;
+  margin-bottom: 8px;
+  color: #263238;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.account-chip-hint {
+  margin: -4px 0 0;
+  color: #667078;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.interest-options.account-chips {
+  margin-top: 0;
+  gap: 8px;
+}
+
+.interest-options.account-chips button,
+.profile-page .interest-options button {
+  min-height: 44px;
+}
+
+.interest-options.account-chips button:focus-visible {
+  outline: 3px solid #17679C;
+  outline-offset: 2px;
+}
+
+.account-chip-group.has-error .account-chips button {
+  border-color: #C98A80;
+}
+
+/* ---------- Perfil según tipo ---------- */
+
+.person-card > span.account-since {
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+.person-card > span.account-type-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  background: #17679C;
+  color: #fff;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-weight: 600;
+}
+
+.account-accompanies {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  width: 100%;
+  border-radius: 12px;
+  background: #F3FAFE;
+  color: #263238;
+  text-align: center;
+  line-height: 1.45;
+}
+
+.account-accompanies strong {
+  color: #0B4F7A;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-weight: 600;
+}
+
+.account-panel-button {
+  width: 100%;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #17679C;
+  color: #fff;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.account-panel-button svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.account-panel-button:focus-visible,
+.profile-tabs button:focus-visible {
+  outline: 3px solid #17679C;
+  outline-offset: 2px;
+}
+
+.about-card .account-panel-button {
+  width: auto;
+}
+
+.account-pref-list {
+  margin-top: 24px;
+  padding-top: 22px;
+  border-top: 1px solid #D2E8F5;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.account-pref-list .interest-options {
+  margin-top: 10px;
+}
+
+.account-pref-list h3 {
+  margin: 0;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* ---------- Placeholder del panel de institución ---------- */
+
+.institution-placeholder .about-card {
+  margin-top: 24px;
+}
+
+.institution-placeholder .about-card h2 {
+  margin: 0;
+}
+
+.person-card > span.account-type-badge svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- Institución: ingresar / crear / confirmación ---------- */
+
+.account-access-options .account-type-option {
+  min-height: 88px;
+  padding-right: 16px;
+}
+
+@media (min-width: 768px) {
+  .account-type-options.account-access-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .account-access-options .account-type-option {
+    min-height: 104px;
+    justify-content: center;
+  }
+}
+
+.account-access-options .account-type-option:hover,
+.account-access-options .account-type-option:focus-visible {
+  border-color: #17679C;
+}
+
+.account-step-back,
+.account-link-button {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: #17679C;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.account-step-back {
+  margin-bottom: -10px;
+}
+
+.account-link-button {
+  margin-top: -10px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.account-step-back:focus-visible,
+.account-link-button:focus-visible,
+.account-copy-button:focus-visible {
+  outline: 3px solid #17679C;
+  outline-offset: 2px;
+}
+
+.account-type-question:focus,
+.registration-heading h2:focus {
+  outline: none;
+}
+
+.account-login-error {
+  margin: -6px 0 0;
+  padding: 12px 14px;
+  border: 1px solid #E7C3BD;
+  border-radius: 10px;
+  background: #FBF1EF;
+  color: #9B3D31;
+  font-family: "Inter:Medium", Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.account-notice {
+  margin: -8px 0 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #E3F4FC;
+  color: #263238;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.account-credentials {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.account-credentials strong {
+  color: #263238;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.account-credential-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #D2E8F5;
+  border-radius: 14px;
+  background: #F3FAFE;
+}
+
+.account-credential {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.account-credential > div {
+  flex: 1 1 250px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.account-credential span {
+  color: #4A555C;
+  font-size: 16px;
+}
+
+.account-credential code {
+  color: #0B4F7A;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+
+.account-copy-button {
+  min-width: 96px;
+  min-height: 44px;
+  flex: none;
+  padding: 0 16px;
+  border: 1.5px solid #17679C;
+  border-radius: 999px;
+  background: #fff;
+  color: #17679C;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.account-note {
+  margin: 0;
+  color: #667078;
+  font-size: 16px;
+}
+
+/* Cambiar contraseña en el perfil de institución */
+.account-password-card {
+  margin-top: 24px;
+}
+
+.account-password-card .registration-fields {
+  margin-top: 4px;
+}
+
+.account-password-card .account-panel-button {
+  width: auto;
+}
+
+.account-success {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #E7F5EC;
+  color: #1F5F37;
+  font-family: "Inter:Medium", Inter, sans-serif;
+  font-weight: 500;
+}

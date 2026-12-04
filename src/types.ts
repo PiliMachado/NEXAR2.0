@@ -9,6 +9,7 @@ export type Screen =
   | "contact"
   | "payment"
   | "confirmation"
+  | "institution"
 
 export type Activity = {
   id: string
@@ -38,7 +39,22 @@ export type CatalogFilters = {
 }
 
 export type RegistrationData = {
+  type: "senior" | "moderator" | "institution"
+  /** Persona que usa la cuenta: persona mayor, moderador o responsable. */
   fullName: string
   phone: string
   email: string
+  /** Persona mayor: intereses opcionales (categorías). */
+  interests?: string[]
+  /** Moderador */
+  relationship?: string
+  seniorName?: string
+  preferredCategories?: string[]
+  preferredDays?: string[]
+  preferredTimes?: string[]
+  /** Institución */
+  institutionName?: string
+  nexarUser?: string
+  /** true si la institución ingresó con usuario y contraseña (no la creó recién). */
+  isLogin?: boolean
 }

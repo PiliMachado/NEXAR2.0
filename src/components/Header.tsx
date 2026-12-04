@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from "react"
 import nexarIsotype from "@/imports/Logotipo_infinito_en_tonos_azules.png"
+import { type AccountType } from "@/lib/storage"
 import { type Screen } from "@/types"
 
 export default function Header({
   screen,
   onNavigate,
   accountActive,
+  accountType,
   onAccount,
 }: {
   screen: Screen
   onNavigate: (screen: Screen) => void
   accountActive: boolean
+  /** Con cuenta de institución, el acceso de cuenta lleva al panel. */
+  accountType?: AccountType
   onAccount: () => void
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -108,7 +112,9 @@ export default function Header({
         </button>
         <button
           className={
-            screen === "profile" ? "nav-account active" : "nav-account"
+            screen === "profile" || screen === "institution"
+              ? "nav-account active"
+              : "nav-account"
           }
           onClick={() => {
             // En celular el menú se cierra: el foco pasa al botón del menú para volver ahí al cerrar el registro.
@@ -120,7 +126,11 @@ export default function Header({
           <span className="account-signup-icon">
             <img src="/assets/06909.svg" alt="" />
           </span>
-          {accountActive ? "Cuenta" : "Crear cuenta"}
+          {!accountActive
+            ? "Crear cuenta"
+            : accountType === "institution"
+              ? "Mi institución"
+              : "Cuenta"}
         </button>
       </nav>
     </header>

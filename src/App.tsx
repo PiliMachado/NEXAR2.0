@@ -4,6 +4,7 @@ import { catalogActivities } from "@/catalog"
 import ConsultationModal from "@/components/ConsultationModal"
 import Footer from "@/components/Footer"
 import Header from "@/components/Header"
+import InstitutionPanelPlaceholder from "@/components/account/InstitutionPanelPlaceholder"
 import MapModal from "@/components/MapModal"
 import RegistrationModal from "@/components/RegistrationModal"
 import Toast from "@/components/Toast"
@@ -33,6 +34,7 @@ import {
   loadAccount,
   loadSaved,
   saveAccount,
+  saveInterests,
   saveSaved,
   type StoredAccount,
 } from "@/lib/storage"
@@ -208,20 +210,46 @@ export default function App() {
     setShowConsultation(true)
   }
 
-  function completeRegistration(data: RegistrationData) {
-    setAccount({
+  function accountFromRegistration(data: RegistrationData): StoredAccount {
+    const base: StoredAccount = {
       active: true,
+      type: data.type,
       name: data.fullName.trim(),
       email: data.email.trim(),
       phone: data.phone.trim(),
       createdAt: new Date().toISOString(),
-    })
+    }
+    if (data.type === "moderator") {
+      return {
+        ...base,
+        relationship: data.relationship,
+        seniorName: data.seniorName,
+        preferredCategories: data.preferredCategories ?? [],
+        preferredDays: data.preferredDays ?? [],
+        preferredTimes: data.preferredTimes ?? [],
+      }
+    }
+    if (data.type === "institution") {
+      return {
+        ...base,
+        institutionName: data.institutionName,
+        nexarUser: data.nexarUser,
+      }
+    }
+    return base
+  }
+
+  function completeRegistration(data: RegistrationData) {
+    const nextAccount = accountFromRegistration(data)
+    setAccount(nextAccount)
+    // Los intereses de la persona mayor van donde los lee el perfil.
+    saveInterests(data.type === "senior" ? (data.interests ?? []) : [])
     accountActiveRef.current = true
     setShowRegistration(false)
 
     const activity = pendingActivity
     setPendingActivity(null)
-    if (activity) {
+    if (activity && data.type !== "institution") {
       // Retomamos la acción que quedó pendiente al pedir la cuenta.
       const detail = buildDetail(activity)
       const slug = activitySlug(detail.activity)
@@ -230,10 +258,19 @@ export default function App() {
         navigate({ screen: "detail", slug })
       }
       continueActivityFlow(detail)
+    } else if (data.type === "institution") {
+      navigate({ screen: "institution" })
     } else {
       navigate({ screen: "profile" })
     }
-    showToastMessage({ message: "¡Listo, tu cuenta está creada!" })
+    showToastMessage({
+      message:
+        data.type === "institution"
+          ? data.isLogin
+            ? `¡Hola! Ingresaste como ${data.institutionName}.`
+            : "¡Listo, ya podés usar el panel de tu institución!"
+          : "¡Listo, tu cuenta está creada!",
+    })
   }
 
   function toggleSaved(activity: Activity) {
@@ -307,7 +344,12 @@ export default function App() {
         screen={screen}
         onNavigate={navigateScreen}
         accountActive={accountActive}
+        accountType={account?.type}
         onAccount={() => {
+          if (account?.active && account.type === "institution") {
+            navigate({ screen: "institution" })
+            return
+          }
           if (accountActive) {
             navigate({ screen: "profile" })
             return
@@ -414,8 +456,20 @@ export default function App() {
         />
       ) : screen === "contact" ? (
         <ContactPage onBack={() => navigate(HOME)} />
+      ) : screen === "institution" ? (
+        // CONTRATO: se reemplaza por <InstitutionPage /> (src/pages/InstitutionPage.tsx).
+        // Los datos de la institución están en `account` (type "institution",
+        // institutionName, nexarUser, name = responsable, phone, email).
+        <InstitutionPanelPlaceholder
+          account={account}
+          onBack={() => navigate(HOME)}
+          onProfile={() => navigate({ screen: "profile" })}
+          onCreateAccount={openRegistration}
+        />
       ) : (
         <ProfilePage
+          // Se remonta al cambiar de cuenta, para leer los intereses nuevos.
+          key={account?.createdAt ?? "sin-cuenta"}
           saved={saved}
           onToggle={toggleSaved}
           onOpen={openDetail}
@@ -427,6 +481,10 @@ export default function App() {
             setSaved([])
             navigate({ screen: "home" })
           }}
+          onUpdateAccount={(patch) =>
+            setAccount((current) => (current ? { ...current, ...patch } : current))
+          }
+          onOpenInstitutionPanel={() => navigate({ screen: "institution" })}
         />
       )}
       <Footer />
