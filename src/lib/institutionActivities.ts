@@ -219,11 +219,17 @@ export function formatDuration(minutes: number) {
   return `${hours} h ${rest} min`
 }
 
-/** "14:00 a 15:30 hs" */
+/** "14:00 a 15:30 hs", o "14:00 hs" si no tiene hora de fin (duración 0). */
 export function formatTimeRange(slot: TimeSlot) {
-  return `${formatTime(slot.start)} a ${formatTime(
-    minutesToTime(timeToMinutes(slot.start) + slot.duration),
-  )} hs`
+  if (!slot.duration || slot.duration <= 0) return `${formatTime(slot.start)} hs`
+  // Si termina después de medianoche, se muestra la hora del día siguiente.
+  const end = (timeToMinutes(slot.start) + slot.duration) % (24 * 60)
+  return `${formatTime(slot.start)} a ${formatTime(minutesToTime(end))} hs`
+}
+
+/** "de 14:00 a 15:30 hs" o "a las 14:00 hs" si no tiene hora de fin. */
+export function timePhrase(slot: TimeSlot) {
+  return slot.duration > 0 ? `de ${formatTimeRange(slot)}` : `a las ${formatTimeRange(slot)}`
 }
 
 function sortedDays(days: number[]) {
@@ -279,7 +285,7 @@ export function buildScheduleText(form: InstitutionActivityForm) {
 export function buildScheduleDetail(form: InstitutionActivityForm) {
   if (form.kind === "single") {
     if (!form.date || !form.startTime) return buildScheduleText(form)
-    return `${capitalize(formatLongDate(form.date))}, de ${formatTimeRange({
+    return `${capitalize(formatLongDate(form.date))}, ${timePhrase({
       start: form.startTime,
       duration: form.duration,
     })}`
@@ -294,7 +300,7 @@ export function buildScheduleDetail(form: InstitutionActivityForm) {
     return `${daysLabel(days, form.frequency)}. ${parts.join(" · ")}`
   }
   if (!form.startTime) return daysLabel(days, form.frequency)
-  return `${daysLabel(days, form.frequency)}, de ${formatTimeRange({
+  return `${daysLabel(days, form.frequency)}, ${timePhrase({
     start: form.startTime,
     duration: form.duration,
   })}`

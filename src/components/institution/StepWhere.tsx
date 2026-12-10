@@ -1,4 +1,6 @@
+import { useEffect, useRef, useState } from "react"
 import Chip from "@/components/institution/Chip"
+import { geocodeAddress, osmEmbedUrl, sameName, type GeocodeResult } from "@/lib/geocode"
 import Field from "@/components/institution/Field"
 import { type FormUpdater, type StepErrors } from "@/components/institution/wizardSteps"
 import { montevideoNeighborhoods } from "@/lib/activities"
@@ -28,6 +30,76 @@ export default function StepWhere({
   errors: StepErrors
   venues: string[]
 }) {
+  // --- Dirección → mapa y barrio automático -------------------------------
+  const [lookup, setLookup] = useState<{
+    status: "idle" | "searching" | "found" | "notfound" | "error"
+    result?: GeocodeResult
+  }>({ status: "idle" })
+  const lastQuery = useRef("")
+  const address = form.useCustomVenue ? form.customVenue.trim() : ""
+
+  function applyLocation(result: GeocodeResult) {
+    if (result.inMontevideo) {
+      const known = montevideoNeighborhoods.find((name) =>
+        result.neighborhood ? sameName(name, result.neighborhood) : false,
+      )
+      update({
+        outside: false,
+        outsideCity: null,
+        neighborhood: known ?? result.neighborhood ?? form.neighborhood,
+      })
+      return
+    }
+    const city = result.city ?? ""
+    const outsideCity = outsideCities.find(
+      (option) => option !== "Otra" && city && sameName(option, city),
+    )
+    update({
+      outside: true,
+      neighborhood: null,
+      outsideCity: outsideCity ?? "Otra",
+      otherCity: outsideCity ? form.otherCity : city,
+    })
+  }
+
+  async function searchAddress(text: string, signal?: AbortSignal) {
+    if (text.length < 6 || text === lastQuery.current) return
+    lastQuery.current = text
+    setLookup({ status: "searching" })
+    try {
+      const result = await geocodeAddress(text, signal)
+      if (signal?.aborted) return
+      if (!result) {
+        setLookup({ status: "notfound" })
+        return
+      }
+      setLookup({ status: "found", result })
+      applyLocation(result)
+    } catch {
+      if (signal?.aborted) return
+      lastQuery.current = ""
+      setLookup({ status: "error" })
+    }
+  }
+
+  // Busca sola un segundo después de que dejan de escribir.
+  useEffect(() => {
+    if (form.modality !== "presencial" || address.length < 6) return
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => searchAddress(address, controller.signal), 1000)
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [address, form.modality])
+
+  // Barrio detectado que no está en la lista: se muestra como un botón más.
+  const neighborhoodOptions =
+    form.neighborhood && !montevideoNeighborhoods.includes(form.neighborhood)
+      ? [...montevideoNeighborhoods, form.neighborhood]
+      : montevideoNeighborhoods
+
   function chooseVenue(venue: string) {
     const location = knownVenueLocation(venue)
     const patch: Partial<InstitutionActivityForm> = { venue, useCustomVenue: false }
@@ -113,13 +185,50 @@ export default function StepWhere({
                     update({ customVenue: event.target.value, useCustomVenue: true, venue: null })
                   }
                 />
+                <p className="inst-help" aria-live="polite">
+                  {lookup.status === "idle" &&
+                    "Escribí la dirección con número de puerta y la buscamos en el mapa."}
+                  {lookup.status === "searching" && "Buscando la dirección en el mapa…"}
+                  {lookup.status === "notfound" &&
+                    "No encontramos esa dirección. Probá con calle y número, o elegí el barrio abajo."}
+                  {lookup.status === "error" &&
+                    "No pudimos buscar en el mapa ahora. Elegí el barrio abajo."}
+                </p>
+                {lookup.status === "found" && lookup.result && (
+                  <div className="inst-map">
+                    <iframe
+                      title={`Mapa de ${address}`}
+                      src={osmEmbedUrl(lookup.result.lat, lookup.result.lon)}
+                      loading="lazy"
+                    />
+                  </div>
+                )}
               </>
             )}
           </Field>
 
-          <Field id="area" title="Barrio" error={errors.area}>
+          <Field
+            id="area"
+            title="Barrio"
+            hint={
+              lookup.status === "found"
+                ? "Lo marcamos solo según la dirección. Si no es correcto, tocá otro."
+                : undefined
+            }
+            error={errors.area}
+          >
+            {lookup.status === "found" && lookup.result && (
+              <p className="inst-help success" aria-live="polite">
+                ✓ Detectamos:{" "}
+                <strong>
+                  {lookup.result.inMontevideo
+                    ? (form.neighborhood ?? "Montevideo")
+                    : (lookup.result.city ?? "Fuera de Montevideo")}
+                </strong>
+              </p>
+            )}
             <div className="inst-chips">
-              {montevideoNeighborhoods.map((neighborhood) => (
+              {neighborhoodOptions.map((neighborhood) => (
                 <Chip
                   key={neighborhood}
                   selected={!form.outside && form.neighborhood === neighborhood}

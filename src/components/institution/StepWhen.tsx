@@ -353,7 +353,11 @@ export default function StepWhen({
                         />
                       </div>
                     </div>
-                    {slot && <p className="inst-selection">De {formatTimeRange(slot)}</p>}
+                    {slot && (
+                      <p className="inst-selection">
+                        {slot.duration > 0 ? `De ${formatTimeRange(slot)}` : `Empieza a las ${formatTimeRange(slot)}, sin hora de fin`}
+                      </p>
+                    )}
                   </div>
                 )
               })}
@@ -362,7 +366,9 @@ export default function StepWhen({
 
           {!perDay && form.startTime && (
             <p className="inst-selection" aria-live="polite">
-              Queda de <strong>{formatTimeRange({ start: form.startTime, duration: form.duration })}</strong>
+              {form.duration > 0 ? "Queda de " : "Empieza a las "}
+              <strong>{formatTimeRange({ start: form.startTime, duration: form.duration })}</strong>
+              {form.duration > 0 ? "" : ", sin hora de fin"}
             </p>
           )}
         </Field>

@@ -114,13 +114,20 @@ export function DurationControl({
             {option.label}
           </Chip>
         ))}
+        <Chip
+          selected={value === 0}
+          onClick={() => onChange(0)}
+          label={`Sin hora de fin${suffix}`}
+        >
+          Sin hora de fin
+        </Chip>
       </div>
       <StepperControl
-        value={formatDuration(value)}
+        value={value === 0 ? "Sin hora de fin" : formatDuration(value)}
         onMinus={() => onChange(Math.max(15, value - 15))}
-        onPlus={() => onChange(Math.min(480, value + 15))}
+        onPlus={() => onChange(value === 0 ? 60 : Math.min(480, value + 15))}
         minusLabel={`15 minutos menos de duración${suffix}`}
-        plusLabel={`15 minutos más de duración${suffix}`}
+        plusLabel={value === 0 ? `Poner una duración${suffix}` : `15 minutos más de duración${suffix}`}
         minusDisabled={value <= 15}
         plusDisabled={value >= 480}
       />
