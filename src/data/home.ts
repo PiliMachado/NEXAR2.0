@@ -13,6 +13,7 @@ export const homeCategories = [
   { label: "Lúdicas Cognitivas", icon: "3c280.svg" },
   { label: "Tecnológicas", icon: "1cca9.svg" },
   { label: "Vivenciales", icon: "99902.svg" },
+  { label: "Otros", icon: "otros.svg" },
 ]
 
 export const homeActivities = [

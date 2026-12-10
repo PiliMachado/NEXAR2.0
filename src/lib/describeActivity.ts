@@ -21,6 +21,7 @@ const categoryAngles: Record<string, string[]> = {
   "Lúdicas Cognitivas": ["ejercitar la memoria jugando", "pasar un buen rato mientras entrenás la mente"],
   Tecnológicas: ["perderle el miedo al celular y la compu", "aprender a usar la tecnología paso a paso"],
   Vivenciales: ["vivir experiencias nuevas y compartirlas", "encontrarte con otras personas y disfrutar el momento"],
+  Otros: ["compartir un buen momento con otras personas", "sumar una propuesta distinta a tu semana"],
 }
 
 const openings = [

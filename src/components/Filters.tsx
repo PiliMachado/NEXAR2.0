@@ -60,9 +60,9 @@ export default function Filters({
     "Intercambios Culturales",
     "Literarios y Escritura",
     "Lúdicas Cognitivas",
-    "Religión",
     "Tecnológicas",
     "Vivenciales",
+    "Otros",
   ]
   const costOptions: { id: CostFilter; label: string }[] = [
     { id: "free", label: freeLabel ?? (expanded ? "Gratis" : "Sin costo") },

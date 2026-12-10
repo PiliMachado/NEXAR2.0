@@ -16,6 +16,7 @@ export const institutionCategories = [
   "Lúdicas Cognitivas",
   "Tecnológicas",
   "Vivenciales",
+  "Otros",
 ] as const
 
 export type ActivityKind = "single" | "course" | "ongoing"

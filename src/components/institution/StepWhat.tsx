@@ -16,6 +16,7 @@ const categoryIcons: Record<string, string> = {
   "Lúdicas Cognitivas": "3c280.svg",
   Tecnológicas: "1cca9.svg",
   Vivenciales: "99902.svg",
+  Otros: "otros.svg",
 }
 
 const NAME_MAX = 60

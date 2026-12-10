@@ -9,6 +9,7 @@ export const categoryOptions = [
   "Lúdicas Cognitivas",
   "Tecnológicas",
   "Vivenciales",
+  "Otros",
 ]
 
 export const relationshipOptions = [
