@@ -122,3 +122,11 @@ export function capacityLabel(capacity: Capacity) {
 export function isFull(capacity: Capacity) {
   return capacity.total !== null && capacity.taken >= capacity.total
 }
+
+/** Borra las inscripciones de demo de esas actividades y avisa a las pantallas abiertas. */
+export function removeDemoEnrollments(activityIds: string[]) {
+  const ids = new Set(activityIds)
+  saveEnrollments(
+    loadEnrollments().filter((item) => !(item.by === "demo" && ids.has(item.activityId))),
+  )
+}

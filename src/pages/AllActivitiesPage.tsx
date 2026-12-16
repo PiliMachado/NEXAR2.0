@@ -56,12 +56,13 @@ export default function AllActivitiesPage({
       onFiltersChange(emptyCatalogFilters)
     }
     // Se espera a que termine el scroll al inicio de la navegación.
-    const timer = window.setTimeout(() => {
+    const center = () =>
       document
         .getElementById("actividad-destacada")
-        ?.scrollIntoView({ behavior: "smooth", block: "center" })
-    }, 400)
-    return () => window.clearTimeout(timer)
+        ?.scrollIntoView({ behavior: "auto", block: "center" })
+    // Se repite cuando terminan de cargar las fotos de arriba (mueven la página).
+    const timers = [400, 1200].map((delay) => window.setTimeout(center, delay))
+    return () => timers.forEach((timer) => window.clearTimeout(timer))
     // Solo al llegar con una actividad destacada nueva.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [highlighted?.id])

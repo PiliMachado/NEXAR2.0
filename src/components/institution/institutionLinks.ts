@@ -2,6 +2,7 @@ import { activitySlug } from "@/lib/activityRoutes"
 import {
   addEnrollment,
   loadEnrollments,
+  removeDemoEnrollments,
   isSeatTaken,
   type EnrollmentKind,
 } from "@/lib/enrollments"
@@ -19,7 +20,6 @@ export function goToPublicActivity(activity: InstitutionActivity) {
 
 // --- Datos de demo (prototipo) ------------------------------------------------
 
-const ENROLLMENTS_KEY = "nexar:inscripciones"
 
 function randomInt(min: number, max: number) {
   return min + Math.floor(Math.random() * (max - min + 1))
@@ -69,11 +69,5 @@ export function simulateDemoEnrollments(activities: InstitutionActivity[]) {
  * (enrollments.ts no tiene una función para borrar: se escribe la misma clave.)
  */
 export function clearDemoEnrollments(activityIds: string[]) {
-  const ids = new Set(activityIds)
-  const rest = loadEnrollments().filter((item) => !(item.by === "demo" && ids.has(item.activityId)))
-  try {
-    window.localStorage.setItem(ENROLLMENTS_KEY, JSON.stringify(rest))
-  } catch {
-    // Sin almacenamiento: no hay nada que borrar.
-  }
+  removeDemoEnrollments(activityIds)
 }
