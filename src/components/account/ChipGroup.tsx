@@ -1,4 +1,8 @@
-type ChipOption = string | { value: string; label: string }
+/**
+ * Opción de chip. Si la etiqueta es una abreviatura ("Lun"), el valor se usa
+ * como nombre accesible; `ariaLabel` permite elegirlo a mano.
+ */
+type ChipOption = string | { value: string; label: string; ariaLabel?: string }
 
 function optionValue(option: ChipOption) {
   return typeof option === "string" ? option : option.value
@@ -58,6 +62,10 @@ export default function ChipGroup({
         {options.map((option, index) => {
           const value = optionValue(option)
           const label = optionLabel(option)
+          const ariaLabel =
+            typeof option === "string"
+              ? undefined
+              : (option.ariaLabel ?? (label !== value ? value : undefined))
           const isSelected = selected.includes(value)
           return (
             <button
@@ -68,7 +76,7 @@ export default function ChipGroup({
               role={multiple ? undefined : "radio"}
               aria-pressed={multiple ? isSelected : undefined}
               aria-checked={multiple ? undefined : isSelected}
-              aria-label={label !== value ? value : undefined}
+              aria-label={ariaLabel}
               aria-invalid={error && index === 0 ? true : undefined}
               onClick={() => {
                 if (multiple) {

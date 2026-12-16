@@ -3,16 +3,27 @@ import AccountTypePicker from "@/components/account/AccountTypePicker"
 import ChipGroup from "@/components/account/ChipGroup"
 import InstitutionCredentials from "@/components/account/InstitutionCredentials"
 import {
+  SeniorLikesFields,
+  SeniorPersonFields,
+  StepProgress,
+  emptySeniorDraft,
+  focusFirstSeniorError,
+  seniorFromDraft,
+  validateSeniorPerson,
+  type SeniorDraft,
+  type SeniorErrors,
+  type SeniorField,
+} from "@/components/account/SeniorFields"
+import {
   categoryOptions,
-  dayOptions,
   normalizeUruguayPhone,
   relationshipOptions,
   sortByOptions,
-  timeOptions,
 } from "@/components/account/accountOptions"
 import {
   type AccountType,
   findInstitution,
+  firstName,
   normalizeNexarUser,
   registerInstitution,
   type RegisteredInstitution,
@@ -27,20 +38,25 @@ type TextField =
   | "email"
   | "password"
   | "passwordConfirmation"
-  | "seniorName"
   | "institutionName"
   | "nexarUser"
   | "loginPassword"
-type ChipField =
-  | "interests"
-  | "relationship"
-  | "preferredCategories"
-  | "preferredDays"
-  | "preferredTimes"
+type ChipField = "interests" | "relationship"
 type FieldName = TextField | ChipField
 type FieldErrors = Partial<Record<FieldName, string>>
 /** Pasos de la institución: elegir, crear, ingresar o confirmación. */
 type InstitutionStep = "choose" | "create" | "login" | "done"
+/** Pasos del moderador: 1 tus datos, 2 la persona, 3 qué le gusta, 4 contraseña, 5 listo. */
+type ModeratorStep = 1 | 2 | 3 | 4 | 5
+const MODERATOR_STEPS = 4
+
+const moderatorStepFields: Record<1 | 4, FieldName[]> = {
+  1: ["fullName", "phone", "email", "relationship"],
+  4: ["password", "passwordConfirmation"],
+}
+
+/** Qué pasa al terminar si el registro se abrió desde una actividad. */
+export type PendingActivityKind = "inscripcion" | "pago" | "consulta"
 
 /** Orden de los campos de cada perfil: el foco va al primer error en este orden. */
 const fieldOrder: Record<AccountType, FieldName[]> = {
@@ -50,7 +66,6 @@ const fieldOrder: Record<AccountType, FieldName[]> = {
     "phone",
     "email",
     "relationship",
-    "seniorName",
     "password",
     "passwordConfirmation",
   ],
@@ -103,9 +118,6 @@ function validate(
     if (chips.relationship.length === 0) {
       errors.relationship = "Elegí qué relación tenés con la persona mayor."
     }
-    if (values.seniorName.trim().length < 2) {
-      errors.seniorName = "Escribí el nombre de la persona que acompañás."
-    }
   }
   if (type === "institution") {
     if (values.institutionName.trim().length < 2) {
@@ -125,7 +137,7 @@ const intros: Record<AccountType, string> = {
   senior:
     "Si querés ser parte de esta actividad tenés que registrarte. Para eso te pedimos los siguientes datos:",
   moderator:
-    "Vas a usar NEXAR en nombre de una persona mayor. Te pedimos tus datos de contacto y algunos datos de la persona que acompañás:",
+    "Vas a usar NEXAR en nombre de una persona mayor (después podés sumar a otras). Son 4 pasos cortos.",
   institution:
     "Te pedimos estos datos. Al enviarlos, te mandamos por mail tu usuario NEXAR y una contraseña provisoria.",
 }
@@ -134,12 +146,16 @@ export default function RegistrationModal({
   onClose,
   onRegister,
   activityName,
+  activityKind,
 }: {
   onClose: () => void
   onRegister: (data: RegistrationData) => void
   activityName?: string
+  /** Acción que se retoma al terminar (para el texto del botón final). */
+  activityKind?: PendingActivityKind
 }) {
-  const dialogRef = useDialog<HTMLFormElement>(onClose)
+  // En la pantalla de éxito del moderador, cerrar también termina el registro.
+  const dialogRef = useDialog<HTMLFormElement>(() => closeOrFinish())
   const [type, setType] = useState<AccountType>("senior")
   const [values, setValues] = useState<Record<TextField, string>>({
     fullName: "",
@@ -147,7 +163,6 @@ export default function RegistrationModal({
     email: "",
     password: "",
     passwordConfirmation: "",
-    seniorName: "",
     institutionName: "",
     nexarUser: "",
     loginPassword: "",
@@ -155,10 +170,11 @@ export default function RegistrationModal({
   const [chips, setChips] = useState<Record<ChipField, string[]>>({
     interests: [],
     relationship: [],
-    preferredCategories: [],
-    preferredDays: [],
-    preferredTimes: [],
   })
+  const [modStep, setModStep] = useState<ModeratorStep>(1)
+  const [seniorDraft, setSeniorDraft] = useState<SeniorDraft>(emptySeniorDraft)
+  const [seniorErrors, setSeniorErrors] = useState<SeniorErrors>({})
+  const modStepChanged = useRef(false)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [institutionStep, setInstitutionStep] =
     useState<InstitutionStep>("choose")
@@ -181,6 +197,85 @@ export default function RegistrationModal({
     element?.focus()
     element?.scrollIntoView({ block: "center" })
   }, [institutionStep])
+
+  // Moderador: al cambiar de paso, el foco va al título del paso.
+  useEffect(() => {
+    if (!modStepChanged.current) return
+    modStepChanged.current = false
+    const element = document.getElementById(
+      modStep === 5 ? "registration-title" : "registration-step-heading",
+    )
+    element?.focus()
+    element?.scrollIntoView({ block: "center" })
+  }, [modStep])
+
+  function goToModeratorStep(step: ModeratorStep) {
+    modStepChanged.current = true
+    setErrors({})
+    setSeniorErrors({})
+    setModStep(step)
+  }
+
+  function changeSenior(patch: Partial<SeniorDraft>, fieldName?: SeniorField) {
+    setSeniorDraft((current) => ({ ...current, ...patch }))
+    if (fieldName && seniorErrors[fieldName]) {
+      setSeniorErrors((current) => ({ ...current, [fieldName]: undefined }))
+    }
+  }
+
+  function focusField(name: FieldName) {
+    const element = document.getElementById(`registration-${name}`)
+    element?.focus()
+    element?.scrollIntoView({ block: "center", behavior: "smooth" })
+  }
+
+  function moderatorNext() {
+    if (modStep === 1 || modStep === 4) {
+      const fields = moderatorStepFields[modStep]
+      const all = validate("moderator", values, chips)
+      const stepErrors: FieldErrors = {}
+      for (const name of fields) if (all[name]) stepErrors[name] = all[name]
+      setErrors(stepErrors)
+      const first = fields.find((name) => stepErrors[name])
+      if (first) {
+        focusField(first)
+        return
+      }
+      goToModeratorStep(modStep === 1 ? 2 : 5)
+      return
+    }
+    if (modStep === 2) {
+      const nextErrors = validateSeniorPerson(seniorDraft)
+      setSeniorErrors(nextErrors)
+      if (focusFirstSeniorError(nextErrors, "registration")) return
+      goToModeratorStep(3)
+      return
+    }
+    if (modStep === 3) {
+      goToModeratorStep(4)
+      return
+    }
+    finishModerator()
+  }
+
+  function finishModerator() {
+    onRegister({
+      type: "moderator",
+      fullName: values.fullName.trim(),
+      phone: normalizeUruguayPhone(values.phone) ?? values.phone.trim(),
+      email: values.email.trim(),
+      relationship: chips.relationship[0],
+      senior: seniorFromDraft(seniorDraft),
+    })
+  }
+
+  function closeOrFinish() {
+    if (type === "moderator" && modStep === 5) {
+      finishModerator()
+      return
+    }
+    onClose()
+  }
 
   function goToStep(step: InstitutionStep) {
     stepChanged.current = true
@@ -211,6 +306,8 @@ export default function RegistrationModal({
     if (next === type) return
     setType(next)
     setErrors({})
+    setSeniorErrors({})
+    setModStep(1)
     setLoginError("")
     if (next === "institution") setInstitutionStep("choose")
   }
@@ -280,7 +377,8 @@ export default function RegistrationModal({
     </div>
   )
 
-  const seniorName = values.seniorName.trim()
+  const seniorFirst = seniorDraft.name.trim() ? firstName(seniorDraft.name) : ""
+  const seniorLabel = seniorFirst || "la persona"
 
   function submit() {
     const nextErrors = validate(type, values, chips)
@@ -306,20 +404,7 @@ export default function RegistrationModal({
       return
     }
     if (type === "moderator") {
-      onRegister({
-        ...base,
-        relationship: chips.relationship[0],
-        seniorName,
-        preferredCategories: sortByOptions(
-          chips.preferredCategories,
-          categoryOptions,
-        ),
-        preferredDays: sortByOptions(
-          chips.preferredDays,
-          dayOptions.map((day) => day.value),
-        ),
-        preferredTimes: sortByOptions(chips.preferredTimes, timeOptions),
-      })
+      moderatorNext()
       return
     }
     const institution = registerInstitution({
@@ -373,6 +458,21 @@ export default function RegistrationModal({
 
   const isInstitution = type === "institution"
   const institutionDone = isInstitution && institutionStep === "done"
+  const isModerator = type === "moderator"
+  const moderatorDone = isModerator && modStep === 5
+  const moderatorTitles: Record<1 | 2 | 3 | 4, string> = {
+    1: "Tus datos",
+    2: "La persona que acompañás",
+    3: seniorFirst ? `¿Qué le gusta a ${seniorFirst}?` : "¿Qué le gusta?",
+    4: "Elegí una contraseña",
+  }
+  const finalLabel = !activityName
+    ? `Ver actividades para ${seniorLabel}`
+    : activityKind === "pago"
+      ? `Ir a pagar para ${seniorLabel}`
+      : activityKind === "consulta"
+        ? `Consultar precio para ${seniorLabel}`
+        : `Anotar a ${seniorLabel} en ${activityName}`
 
   return (
     <div
@@ -387,7 +487,9 @@ export default function RegistrationModal({
         noValidate
         onSubmit={(event) => {
           event.preventDefault()
-          if (!isInstitution) {
+          if (isModerator) {
+            moderatorNext()
+          } else if (!isInstitution) {
             submit()
           } else if (institutionStep === "create") {
             submit()
@@ -402,8 +504,8 @@ export default function RegistrationModal({
           <button
             type="button"
             className="registration-close"
-            onClick={onClose}
-            aria-label="Cerrar registro"
+            onClick={closeOrFinish}
+            aria-label={moderatorDone ? "Cerrar y empezar a usar NEXAR" : "Cerrar registro"}
           >
             ×
           </button>
@@ -414,14 +516,18 @@ export default function RegistrationModal({
             <div>
               <small>NEXAR COMUNIDAD</small>
               <h2 id="registration-title" tabIndex={-1}>
-                {institutionDone ? "¡Listo! Te enviamos un mail" : titles[type]}
+                {institutionDone
+                  ? "¡Listo! Te enviamos un mail"
+                  : moderatorDone
+                    ? `¡Listo! Ya podés anotar a ${seniorLabel} en actividades`
+                    : titles[type]}
               </h2>
             </div>
           </div>
-          {activityName && type === "moderator" && (
+          {activityName && isModerator && !moderatorDone && (
             <p className="registration-intro registration-activity">
               Te estás registrando para anotar a{" "}
-              <strong>{seniorName || "la persona que acompañás"}</strong> en:{" "}
+              <strong>{seniorFirst || "la persona que acompañás"}</strong> en:{" "}
               <strong>{activityName}</strong>
             </p>
           )}
@@ -431,7 +537,7 @@ export default function RegistrationModal({
             </p>
           )}
 
-          {!institutionDone && (
+          {!institutionDone && !(isModerator && modStep > 1) && (
             <AccountTypePicker
               value={type}
               onChange={changeType}
@@ -439,7 +545,7 @@ export default function RegistrationModal({
             />
           )}
 
-          {!activityName && !isInstitution && (
+          {!activityName && !isInstitution && !(isModerator && modStep > 1) && (
             <button
               type="button"
               className="account-link-button"
@@ -452,7 +558,7 @@ export default function RegistrationModal({
             </button>
           )}
 
-          {!isInstitution && (
+          {!isInstitution && !(isModerator && modStep > 1) && (
             <p className="registration-intro">
               {type === "senior" && !activityName
                 ? "Creá tu cuenta para guardar actividades y anotarte. Te pedimos estos datos:"
@@ -488,15 +594,31 @@ export default function RegistrationModal({
             </div>
           )}
 
-          {type === "moderator" && (
+          {isModerator && !moderatorDone && (
+            <>
+              <StepProgress
+                step={modStep}
+                total={MODERATOR_STEPS}
+                title={moderatorTitles[modStep as 1 | 2 | 3 | 4]}
+              />
+              <h3
+                className="account-step-heading"
+                id="registration-step-heading"
+                tabIndex={-1}
+              >
+                {moderatorTitles[modStep as 1 | 2 | 3 | 4]}
+              </h3>
+            </>
+          )}
+
+          {isModerator && modStep === 1 && (
             <div className="registration-fields">
-              <h3 className="account-form-section">Tus datos</h3>
               {field("fullName", "Tu nombre y apellido", {
                 autoComplete: "name",
                 placeholder: "Escribí tu nombre completo",
               })}
               <div>
-                {field("phone", "Tu celular de contacto", {
+                {field("phone", "Tu celular", {
                   type: "tel",
                   inputMode: "tel",
                   autoComplete: "tel",
@@ -508,40 +630,60 @@ export default function RegistrationModal({
                   placeholder: "nombre@correo.com",
                 })}
               </div>
-              <h3 className="account-form-section">
-                La persona que acompañás
-              </h3>
               {chipGroup(
                 "relationship",
-                "¿Qué relación tenés con ella?",
+                "¿Qué relación tenés con la persona que acompañás?",
                 relationshipOptions,
                 false,
               )}
-              {field("seniorName", "Nombre de la persona mayor", {
-                autoComplete: "off",
-                placeholder: "Ej.: María Rodríguez",
-              })}
-              {chipGroup(
-                "preferredCategories",
-                "Actividades que prefiere (opcional)",
-                categoryOptions,
-                true,
-                "Podés elegir varias.",
-              )}
-              {chipGroup(
-                "preferredDays",
-                "Días que le quedan bien (opcional)",
-                dayOptions,
-                true,
-              )}
-              {chipGroup(
-                "preferredTimes",
-                "Momento del día (opcional)",
-                timeOptions,
-                true,
-              )}
-              <h3 className="account-form-section">Contraseña</h3>
+            </div>
+          )}
+
+          {isModerator && modStep === 2 && (
+            <SeniorPersonFields
+              idPrefix="registration"
+              draft={seniorDraft}
+              onChange={changeSenior}
+              errors={seniorErrors}
+            />
+          )}
+
+          {isModerator && modStep === 3 && (
+            <SeniorLikesFields
+              idPrefix="registration"
+              draft={seniorDraft}
+              onChange={changeSenior}
+            />
+          )}
+
+          {isModerator && modStep === 4 && (
+            <div className="registration-fields">
+              <p className="account-notice account-notice-plain">
+                Con tu correo y esta contraseña vas a poder entrar a tu cuenta.
+              </p>
               {passwordFields}
+            </div>
+          )}
+
+          {moderatorDone && (
+            <div className="account-mod-success">
+              <span className="account-mod-success-icon" aria-hidden="true">
+                ✓
+              </span>
+              <p>
+                Tu cuenta está creada. Arriba de cada pantalla vas a ver{" "}
+                <strong>“Acompañando a {seniorLabel}”</strong>: todo lo que
+                anotes queda a su nombre.
+              </p>
+              <ul>
+                <li>En el inicio te mostramos actividades recomendadas para {seniorLabel}.</li>
+                <li>
+                  {seniorDraft.contact === "direct"
+                    ? `Las instituciones van a llamar a ${seniorLabel} directamente.`
+                    : "Las instituciones te van a contactar a vos."}
+                </li>
+                <li>Si acompañás a más personas, las podés agregar desde tu perfil.</li>
+              </ul>
             </div>
           )}
 
@@ -670,7 +812,31 @@ export default function RegistrationModal({
           )}
         </div>
         <div className="account-registration-footer">
-          {!(isInstitution && institutionStep === "choose") && (
+          {isModerator && (
+            <div className="account-step-nav">
+              {modStep > 1 && modStep < 5 && (
+                <button
+                  type="button"
+                  className="account-step-secondary"
+                  onClick={() => goToModeratorStep((modStep - 1) as ModeratorStep)}
+                >
+                  <span aria-hidden="true">←</span> Atrás
+                </button>
+              )}
+              <button type="submit" className="registration-submit">
+                {modStep === 5 ? (
+                  finalLabel
+                ) : modStep === 4 ? (
+                  "Crear cuenta"
+                ) : (
+                  <>
+                    Siguiente <span aria-hidden="true">→</span>
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+          {!isModerator && !(isInstitution && institutionStep === "choose") && (
             <button type="submit" className="registration-submit">
               {!isInstitution
                 ? "Confirmar y crear cuenta"

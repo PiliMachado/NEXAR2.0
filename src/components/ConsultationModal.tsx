@@ -1,13 +1,72 @@
 import useDialog from "@/lib/useDialog"
 
+/** Moderador: a quién anotó y a quién va a llamar la institución. */
+export type ConsultationCompanion = {
+  /** Nombre corto de la persona acompañada ("María"). */
+  seniorName: string
+  activityName: string
+  /** "inscripcion": quedó anotada; "consulta": pidió el precio; "chat": quiere hablar. */
+  kind: "inscripcion" | "consulta" | "chat"
+  /** true si la institución llama a la persona mayor directamente. */
+  contactIsSenior: boolean
+  /** Celular al que llaman (del moderador o de la persona). */
+  contactPhone?: string
+}
+
 export default function ConsultationModal({
   onClose,
   onHome,
+  companion,
 }: {
   onClose: () => void
   onHome: () => void
+  companion?: ConsultationCompanion
 }) {
   const dialogRef = useDialog<HTMLElement>(onClose)
+
+  let title = "¡Te damos la bienvenida a Nexar!"
+  let body = null
+  if (companion) {
+    const { seniorName, activityName, kind, contactIsSenior, contactPhone } = companion
+    const phone = contactPhone ? ` al ${contactPhone}` : ""
+    const contactLine = (
+      <strong>
+        {contactIsSenior
+          ? `La institución va a contactar a ${seniorName}${phone}`
+          : `La institución te va a contactar a vos${phone}`}
+      </strong>
+    )
+    title =
+      kind === "inscripcion"
+        ? `¡Listo! Anotaste a ${seniorName} en ${activityName}`
+        : kind === "consulta"
+          ? `¡Listo! Consultamos el precio para ${seniorName}`
+          : "¡Listo! Le avisamos a la institución"
+    body = (
+      <div className="consultation-copy">
+        <p>
+          {kind === "inscripcion" ? (
+            <>{contactLine} para confirmar el lugar y contar los detalles.</>
+          ) : kind === "consulta" ? (
+            <>
+              Le pedimos el precio de <strong>{activityName}</strong>.{" "}
+              {contactLine}.
+            </>
+          ) : (
+            <>
+              Le contamos que querés hablar sobre <strong>{activityName}</strong>{" "}
+              para {seniorName}. {contactLine}.
+            </>
+          )}
+        </p>
+        <p>
+          {kind === "inscripcion"
+            ? `La vas a ver en tu perfil, en "Actividades de ${seniorName}".`
+            : "También te escribimos por email con los próximos pasos."}
+        </p>
+      </div>
+    )
+  }
 
   return (
     <div
@@ -23,21 +82,23 @@ export default function ConsultationModal({
           </span>
           NEXAR COMUNIDAD
         </div>
-        <h2 id="consultation-title">¡Te damos la bienvenida a Nexar!</h2>
-        <div className="consultation-copy">
-          <p>
-            Ya sos parte de la comunidad{" "}
-            <strong>donde cada uno tiene algo para enseñar y algo para aprender</strong>,
-            ¡una conexión a la vez!
-            <br />
-            Recibimos tu solicitud y ahora nuestro equipo se pone las pilas para
-            contactarte.
-          </p>
-          <p>
-            Te escribimos por email con los próximos pasos, y también te
-            contactamos por WhatsApp porque acá nos gusta nexear rápido.
-          </p>
-        </div>
+        <h2 id="consultation-title">{title}</h2>
+        {body ?? (
+          <div className="consultation-copy">
+            <p>
+              Ya sos parte de la comunidad{" "}
+              <strong>donde cada uno tiene algo para enseñar y algo para aprender</strong>,
+              ¡una conexión a la vez!
+              <br />
+              Recibimos tu solicitud y ahora nuestro equipo se pone las pilas para
+              contactarte.
+            </p>
+            <p>
+              Te escribimos por email con los próximos pasos, y también te
+              contactamos por WhatsApp porque acá nos gusta nexear rápido.
+            </p>
+          </div>
+        )}
         <div className="consultation-actions">
           <button type="button" onClick={onClose}>
             ¡Genial, explorá más actividades!

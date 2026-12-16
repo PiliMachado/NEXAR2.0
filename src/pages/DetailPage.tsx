@@ -70,6 +70,7 @@ export default function DetailPage({
   filters,
   onFiltersChange,
   onCategoryChange,
+  actingFor,
 }: {
   detail: ActivityDetail
   saved: boolean
@@ -85,6 +86,8 @@ export default function DetailPage({
   filters: CatalogFilters
   onFiltersChange: (filters: CatalogFilters) => void
   onCategoryChange: (category?: string) => void
+  /** Moderador: nombre corto de la persona que anota ("María"). */
+  actingFor?: string
 }) {
   const isArts = detail.activity.category === "Arte y Manualidades"
   const similar = (
@@ -210,11 +213,17 @@ export default function DetailPage({
             onClick={onPrimaryAction}
           >
             {/^\$\s?[\d.]+/.test(detail.detailCost)
-              ? "Pagar actividad"
+              ? actingFor
+                ? `Pagar para ${actingFor}`
+                : "Pagar actividad"
               : detail.detailCost.includes("Consultar") ||
                   detail.activity.cost.includes("Consultar")
-                ? "Consultar precio de la actividad"
-                : detail.cta}
+                ? actingFor
+                  ? `Consultar precio para ${actingFor}`
+                  : "Consultar precio de la actividad"
+                : actingFor
+                  ? `Anotar a ${actingFor}`
+                  : detail.cta}
           </button>
           <CapacityFullNotice activity={detail.activity} />
           {detail.verificationAfterCta && <VerificationBadge />}

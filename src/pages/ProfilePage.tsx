@@ -1,5 +1,7 @@
 import { type KeyboardEvent, useEffect, useState } from "react"
+import { catalogActivities } from "@/catalog"
 import ActivityCard from "@/components/ActivityCard"
+import ListingActivityCard from "@/components/ListingActivityCard"
 import AccountTypeIcon from "@/components/account/AccountTypeIcon"
 import ChangePasswordCard from "@/components/account/ChangePasswordCard"
 import {
@@ -9,13 +11,17 @@ import {
   timeOptions,
 } from "@/components/account/accountOptions"
 import { ArrowRightIcon, BookmarkIcon } from "@/components/icons"
+import { enrollmentsForSenior, type Enrollment } from "@/lib/enrollments"
 import {
   accountTypeLabels,
+  activeSenior,
+  firstName,
+  initialsOf,
   loadInterests,
   saveInterests,
   type StoredAccount,
 } from "@/lib/storage"
-import { type Activity } from "@/types"
+import { type Activity, type SeniorProfile } from "@/types"
 import "@/styles/accounts.css"
 
 type ProfilePageProps = {
@@ -26,19 +32,20 @@ type ProfilePageProps = {
   account: StoredAccount | null
   onCreateAccount: () => void
   onLogout: () => void
-  /** Cambios en la cuenta (preferencias del moderador). */
+  /** Cambios en la cuenta. */
   onUpdateAccount: (patch: Partial<StoredAccount>) => void
   /** Abre el panel de institución. */
   onOpenInstitutionPanel: () => void
+  /** Moderador: elegir la persona activa. */
+  onSelectSenior?: (id: string) => void
+  onAddSenior?: () => void
+  onEditSenior?: (senior: SeniorProfile) => void
+  onRemoveSenior?: (id: string) => void
+  /** Moderador: cambiar preferencias de una persona. */
+  onUpdateSenior?: (id: string, patch: Partial<SeniorProfile>) => void
 }
 
 type TabId = "profile" | "about" | "completed" | "connections"
-
-function initialsOf(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  const letters = parts.length > 1 ? [parts[0], parts[parts.length - 1]] : parts
-  return letters.map((part) => part[0]?.toUpperCase() ?? "").join("") || "?"
-}
 
 function memberSince(createdAt?: string) {
   if (!createdAt) return null
@@ -154,19 +161,21 @@ function ChipEditor({
 const asOptions = (values: string[]) =>
   values.map((value) => ({ value, label: value }))
 
-function listOrEmpty(values: string[] | undefined, empty: string) {
-  return values && values.length ? values.join(", ") : empty
-}
-
 /** Pestañas accesibles: role="tablist", flechas para moverse entre pestañas. */
-function ProfileTabs({
+function ProfileTabs<T extends string>({
   tabs,
   active,
   onChange,
+  idPrefix = "profile-tab",
+  panelId = "profile-tabpanel",
+  label = "Secciones del perfil",
 }: {
-  tabs: { id: TabId; label: string }[]
-  active: TabId
-  onChange: (tab: TabId) => void
+  tabs: { id: T; label: string }[]
+  active: T
+  onChange: (tab: T) => void
+  idPrefix?: string
+  panelId?: string
+  label?: string
 }) {
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     const index = tabs.findIndex((tab) => tab.id === active)
@@ -183,21 +192,21 @@ function ProfileTabs({
     if (next < 0) return
     event.preventDefault()
     onChange(tabs[next].id)
-    document.getElementById(`profile-tab-${tabs[next].id}`)?.focus()
+    document.getElementById(`${idPrefix}-${tabs[next].id}`)?.focus()
   }
 
   return (
-    <div className="profile-tabs" role="tablist" aria-label="Secciones del perfil">
+    <div className="profile-tabs" role="tablist" aria-label={label}>
       {tabs.map((tab) => {
         const selected = tab.id === active
         return (
           <button
             key={tab.id}
-            id={`profile-tab-${tab.id}`}
+            id={`${idPrefix}-${tab.id}`}
             type="button"
             role="tab"
             aria-selected={selected}
-            aria-controls="profile-tabpanel"
+            aria-controls={panelId}
             tabIndex={selected ? 0 : -1}
             className={selected ? "active" : ""}
             onClick={() => onChange(tab.id)}
@@ -256,8 +265,12 @@ export default function ProfilePage({
   account,
   onCreateAccount,
   onLogout,
-  onUpdateAccount,
   onOpenInstitutionPanel,
+  onSelectSenior,
+  onAddSenior,
+  onEditSenior,
+  onRemoveSenior,
+  onUpdateSenior,
 }: ProfilePageProps) {
   const [activeTab, setActiveTab] = useState<TabId>("profile")
   const [selectedInterests, setSelectedInterests] =
@@ -416,205 +429,22 @@ export default function ProfilePage({
 
   /* ---------------- Moderador ---------------- */
   if (type === "moderator") {
-    const seniorName = account.seniorName || "la persona que acompañás"
-    const seniorFirstName = account.seniorName?.trim().split(/\s+/)[0]
-    const categories = account.preferredCategories ?? []
-    const days = account.preferredDays ?? []
-    const times = account.preferredTimes ?? []
-    const prefTab = seniorFirstName
-      ? `Preferencias de ${seniorFirstName}`
-      : "Sus preferencias"
-    const tabs: { id: TabId; label: string }[] = [
-      { id: "profile", label: "Perfil" },
-      { id: "about", label: prefTab },
-      { id: "completed", label: "Actividades realizadas" },
-      { id: "connections", label: "Conexiones" },
-    ]
     return (
-      <main className="profile-page">
-        <div className="profile-topline">
-          <button className="back-button" onClick={onExplore}>
-            ←&nbsp;&nbsp; Volver
-          </button>
-          <span>MI CUENTA</span>
-        </div>
-        <div className="profile-heading">
-          <div>
-            <h1>Perfil</h1>
-            <p>
-              Desde acá acompañás a {seniorName} en NEXAR: sus preferencias y
-              las actividades que guardaste.
-            </p>
-          </div>
-        </div>
-        <ProfileTabs tabs={tabs} active={activeTab} onChange={setActiveTab} />
-        <div className="profile-content">
-          <aside className="person-card">
-            <span
-              className="connection-avatar"
-              aria-hidden="true"
-              style={{ width: 102, height: 102, fontSize: 32 }}
-            >
-              {initialsOf(account.name)}
-            </span>
-            <h2>{account.name}</h2>
-            {account.email && <p>{account.email}</p>}
-            {typeBadge}
-            {since && <span className="account-since">{since}</span>}
-            <p className="account-accompanies">
-              Acompañás a <strong>{seniorName}</strong>
-              {account.relationship && (
-                <>
-                  <br />
-                  Relación: {account.relationship}
-                </>
-              )}
-            </p>
-            <div
-              className="profile-stats"
-              style={{ gridTemplateColumns: "repeat(2, 1fr)" }}
-            >
-              <div>
-                <strong>{saved.length}</strong>
-                <small>Guardadas</small>
-              </div>
-              <div>
-                <strong>{categories.length}</strong>
-                <small>Preferencias</small>
-              </div>
-            </div>
-            {logoutButton}
-          </aside>
-          <div
-            className="profile-main"
-            id="profile-tabpanel"
-            role="tabpanel"
-            aria-labelledby={`profile-tab-${activeTab}`}
-          >
-            {(activeTab === "profile" || activeTab === "about") && (
-              <section className="about-card">
-                <div className="about-title">
-                  <h2>
-                    {activeTab === "about"
-                      ? `Preferencias de ${seniorName}`
-                      : "Datos de la cuenta"}
-                  </h2>
-                </div>
-                <p>
-                  {activeTab === "about"
-                    ? "Tocá las opciones para cambiarlas. Se guardan solas."
-                    : "Tus datos de contacto y lo que prefiere la persona que acompañás."}
-                </p>
-                {activeTab === "profile" && (
-                  <div className="about-grid">
-                    <span>
-                      ♡ &nbsp;Acompañás a
-                      <br />
-                      <strong>{seniorName}</strong>
-                    </span>
-                    <span>
-                      ◎ &nbsp;Relación
-                      <br />
-                      <strong>{account.relationship || "Sin indicar"}</strong>
-                    </span>
-                    <span>
-                      ☏ &nbsp;Tu celular de contacto
-                      <br />
-                      <strong>{account.phone || "Sin teléfono"}</strong>
-                    </span>
-                    <span>
-                      ✉ &nbsp;Tu email
-                      <br />
-                      <strong>{account.email || "Sin email"}</strong>
-                    </span>
-                    <span>
-                      ★ &nbsp;Actividades que prefiere
-                      <br />
-                      <strong>
-                        {listOrEmpty(categories, "Todavía no elegiste")}
-                      </strong>
-                    </span>
-                    <span>
-                      ◷ &nbsp;Días y momento
-                      <br />
-                      <strong>
-                        {days.length || times.length
-                          ? [days.join(", "), times.join(" y ").toLowerCase()]
-                              .filter(Boolean)
-                              .join(" · ")
-                          : "Sin preferencia"}
-                      </strong>
-                    </span>
-                  </div>
-                )}
-                {activeTab === "about" && (
-                  <div className="account-pref-list" style={{ marginTop: 0 }}>
-                    <ChipEditor
-                      title="Actividades que prefiere"
-                      options={asOptions(categoryOptions)}
-                      selected={categories}
-                      onChange={(next) =>
-                        onUpdateAccount({
-                          preferredCategories: sortByOptions(
-                            next,
-                            categoryOptions,
-                          ),
-                        })
-                      }
-                    />
-                    <ChipEditor
-                      title="Días que le quedan bien"
-                      options={dayOptions}
-                      selected={days}
-                      onChange={(next) =>
-                        onUpdateAccount({
-                          preferredDays: sortByOptions(
-                            next,
-                            dayOptions.map((day) => day.value),
-                          ),
-                        })
-                      }
-                    />
-                    <ChipEditor
-                      title="Momento del día"
-                      options={asOptions(timeOptions)}
-                      selected={times}
-                      onChange={(next) =>
-                        onUpdateAccount({
-                          preferredTimes: sortByOptions(next, timeOptions),
-                        })
-                      }
-                    />
-                  </div>
-                )}
-              </section>
-            )}
-            {activeTab === "profile" && (
-              <SavedSection
-                saved={saved}
-                onToggle={onToggle}
-                onOpen={onOpen}
-                onExplore={onExplore}
-                description={`Las actividades que guardaste para ${seniorName}.`}
-              />
-            )}
-            {activeTab === "completed" && (
-              <EmptyTab
-                title="Todavía no hay actividades realizadas"
-                text={`Cuando anotes a ${seniorName} en una actividad a través de NEXAR, la vas a ver acá.`}
-                onExplore={onExplore}
-              />
-            )}
-            {activeTab === "connections" && (
-              <EmptyTab
-                title="Todavía no hay conexiones"
-                text="Las personas que conozca en las actividades van a aparecer acá."
-                onExplore={onExplore}
-              />
-            )}
-          </div>
-        </div>
-      </main>
+      <ModeratorProfile
+        account={account}
+        saved={saved}
+        onToggle={onToggle}
+        onOpen={onOpen}
+        onExplore={onExplore}
+        since={since}
+        typeBadge={typeBadge}
+        logoutButton={logoutButton}
+        onSelectSenior={onSelectSenior}
+        onAddSenior={onAddSenior}
+        onEditSenior={onEditSenior}
+        onRemoveSenior={onRemoveSenior}
+        onUpdateSenior={onUpdateSenior}
+      />
     )
   }
 
@@ -755,6 +585,378 @@ export default function ProfilePage({
               onExplore={onExplore}
             />
           )}
+        </div>
+      </div>
+    </main>
+  )
+}
+
+/* ---------------- Perfil del moderador ---------------- */
+
+const statusLabels: Record<Enrollment["kind"], string> = {
+  inscripcion: "✓ Anotada",
+  pago: "✓ Pagada",
+  consulta: "Precio consultado",
+}
+
+const statusRank: Record<Enrollment["kind"], number> = {
+  pago: 3,
+  inscripcion: 2,
+  consulta: 1,
+}
+
+/** Una tarjeta por actividad, con el estado más importante (pagada > anotada > consulta). */
+function enrolledActivities(seniorId: string) {
+  const byActivity = new Map<string, Enrollment>()
+  for (const item of enrollmentsForSenior(seniorId)) {
+    const current = byActivity.get(item.activityId)
+    if (!current || statusRank[item.kind] > statusRank[current.kind]) {
+      byActivity.set(item.activityId, item)
+    }
+  }
+  return Array.from(byActivity.values())
+    .map((enrollment) => ({
+      enrollment,
+      activity: catalogActivities.find((item) => item.id === enrollment.activityId),
+    }))
+    .filter(
+      (item): item is { enrollment: Enrollment; activity: Activity } =>
+        item.activity !== undefined,
+    )
+}
+
+function formatDate(iso: string) {
+  const date = new Date(iso)
+  return Number.isNaN(date.getTime())
+    ? ""
+    : date.toLocaleDateString("es-UY", { day: "numeric", month: "long" })
+}
+
+function seniorSummary(senior: SeniorProfile, moderatorPhone: string) {
+  const place = senior.neighborhood ?? "Barrio sin indicar"
+  const contact =
+    senior.contact === "direct"
+      ? `Llaman a ${firstName(senior.name)}${senior.phone ? ` (${senior.phone})` : ""}`
+      : `Te llaman a vos${moderatorPhone ? ` (${moderatorPhone})` : ""}`
+  return `${place} · ${contact}`
+}
+
+type SeniorTab = "enrolled" | "saved"
+
+function ModeratorProfile({
+  account,
+  saved,
+  onToggle,
+  onOpen,
+  onExplore,
+  since,
+  typeBadge,
+  logoutButton,
+  onSelectSenior,
+  onAddSenior,
+  onEditSenior,
+  onRemoveSenior,
+  onUpdateSenior,
+}: {
+  account: StoredAccount
+  saved: Activity[]
+  onToggle: (activity: Activity) => void
+  onOpen: (activity: Activity) => void
+  onExplore: () => void
+  since: string | null
+  typeBadge: React.ReactNode
+  logoutButton: React.ReactNode
+  onSelectSenior?: (id: string) => void
+  onAddSenior?: () => void
+  onEditSenior?: (senior: SeniorProfile) => void
+  onRemoveSenior?: (id: string) => void
+  onUpdateSenior?: (id: string, patch: Partial<SeniorProfile>) => void
+}) {
+  const [tab, setTab] = useState<SeniorTab>("enrolled")
+  const seniors = account.seniors ?? []
+  const active = activeSenior(account)
+  if (!active) return null
+  const short = firstName(active.name)
+  const enrolled = enrolledActivities(active.id)
+
+  function confirmRemove(senior: SeniorProfile) {
+    if (
+      window.confirm(
+        `¿Querés quitar a ${senior.name} de tu cuenta? Se borran sus preferencias y guardadas de este dispositivo.`,
+      )
+    ) {
+      onRemoveSenior?.(senior.id)
+    }
+  }
+
+  function updatePrefs(patch: Partial<SeniorProfile>) {
+    onUpdateSenior?.(active!.id, patch)
+  }
+
+  return (
+    <main className="profile-page">
+      <div className="profile-topline">
+        <button className="back-button" onClick={onExplore}>
+          ←&nbsp;&nbsp; Volver
+        </button>
+        <span>MI CUENTA</span>
+      </div>
+      <div className="profile-heading">
+        <div>
+          <h1>Perfil</h1>
+          <p>
+            Desde acá acompañás a{" "}
+            {seniors.length > 1
+              ? `${seniors.length} personas`
+              : active.name}{" "}
+            en NEXAR: lo que anotaste, lo que guardaste y lo que le gusta a cada
+            persona.
+          </p>
+        </div>
+      </div>
+      <div className="profile-content">
+        <aside className="person-card">
+          <span
+            className="connection-avatar"
+            aria-hidden="true"
+            style={{ width: 102, height: 102, fontSize: 32 }}
+          >
+            {initialsOf(account.name)}
+          </span>
+          <h2>{account.name}</h2>
+          {account.email && <p>{account.email}</p>}
+          {typeBadge}
+          {since && <span className="account-since">{since}</span>}
+          <p className="account-accompanies">
+            Ahora acompañás a <strong>{active.name}</strong>
+            {account.relationship && (
+              <>
+                <br />
+                Relación: {account.relationship}
+              </>
+            )}
+          </p>
+          <div
+            className="profile-stats"
+            style={{ gridTemplateColumns: "repeat(2, 1fr)" }}
+          >
+            <div>
+              <strong>{seniors.length}</strong>
+              <small>{seniors.length === 1 ? "Persona" : "Personas"}</small>
+            </div>
+            <div>
+              <strong>{enrolled.length}</strong>
+              <small>Anotadas</small>
+            </div>
+          </div>
+          {logoutButton}
+        </aside>
+        <div className="profile-main">
+          <section className="about-card" aria-labelledby="seniors-title">
+            <div className="about-title">
+              <h2 id="seniors-title">Personas que acompañás</h2>
+            </div>
+            <p style={{ marginBottom: 0 }}>
+              Elegí a quién acompañás ahora: lo que anotes y guardes queda a su
+              nombre.
+            </p>
+            <ul className="senior-list">
+              {seniors.map((senior) => {
+                const isActive = senior.id === active.id
+                const short = firstName(senior.name)
+                return (
+                  <li
+                    key={senior.id}
+                    className={isActive ? "senior-row active" : "senior-row"}
+                  >
+                    <span
+                      className="connection-avatar"
+                      aria-hidden="true"
+                      style={{ width: 48, height: 48, fontSize: 17, flex: "none" }}
+                    >
+                      {initialsOf(senior.name)}
+                    </span>
+                    <div className="senior-row-info">
+                      <strong>{senior.name}</strong>
+                      <span>{seniorSummary(senior, account.phone)}</span>
+                    </div>
+                    {isActive && (
+                      <span className="senior-active-tag">✓ Acompañando ahora</span>
+                    )}
+                    <div className="senior-row-actions">
+                      {!isActive && (
+                        <button
+                          type="button"
+                          className="primary"
+                          onClick={() => onSelectSenior?.(senior.id)}
+                        >
+                          Acompañar a {short}
+                        </button>
+                      )}
+                      <button type="button" onClick={() => onEditSenior?.(senior)}>
+                        Editar datos de {short}
+                      </button>
+                      {seniors.length > 1 && (
+                        <button
+                          type="button"
+                          className="danger"
+                          onClick={() => confirmRemove(senior)}
+                        >
+                          Quitar a {short}
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+            <button type="button" className="senior-add-button" onClick={onAddSenior}>
+              + Agregar otra persona
+            </button>
+          </section>
+
+          <section className="senior-activities" aria-labelledby="senior-activities-title">
+            <div className="saved-heading">
+              <div>
+                <h2 id="senior-activities-title">Actividades de {short}</h2>
+                <p>Las que anotaste a su nombre y las que guardaste para ver después.</p>
+              </div>
+            </div>
+            <ProfileTabs<SeniorTab>
+              tabs={[
+                { id: "enrolled", label: `Anotadas (${enrolled.length})` },
+                { id: "saved", label: `Guardadas (${saved.length})` },
+              ]}
+              active={tab}
+              onChange={setTab}
+              idPrefix="senior-tab"
+              panelId="senior-tabpanel"
+              label={`Actividades de ${short}`}
+            />
+            <div
+              id="senior-tabpanel"
+              role="tabpanel"
+              aria-labelledby={`senior-tab-${tab}`}
+            >
+              {tab === "enrolled" &&
+                (enrolled.length > 0 ? (
+                  <div className="cards-grid profile-cards">
+                    {enrolled.map(({ enrollment, activity }) => (
+                      <div className="enrolled-item" key={activity.id}>
+                        <span
+                          className={
+                            enrollment.kind === "consulta"
+                              ? "enrolled-status consulta"
+                              : "enrolled-status"
+                          }
+                        >
+                          {statusLabels[enrollment.kind]}
+                          {formatDate(enrollment.date) &&
+                            ` · ${formatDate(enrollment.date)}`}
+                        </span>
+                        <ListingActivityCard activity={activity} onOpen={onOpen} />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <EmptyTab
+                    title={`Todavía no anotaste a ${short}`}
+                    text={`Entrá a una actividad y tocá "Anotar a ${short}". Va a aparecer acá.`}
+                    onExplore={onExplore}
+                  />
+                ))}
+              {tab === "saved" &&
+                (saved.length > 0 ? (
+                  <div className="cards-grid profile-cards">
+                    {saved.map((activity) => (
+                      <ActivityCard
+                        key={activity.id}
+                        activity={activity}
+                        saved
+                        onToggle={onToggle}
+                        onOpen={onOpen}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <EmptyTab
+                    title={`Todavía no guardaste actividades para ${short}`}
+                    text="Cuando encuentres una que le pueda gustar, guardala para tenerla a mano."
+                    onExplore={onExplore}
+                  />
+                ))}
+            </div>
+          </section>
+
+          <section className="about-card" style={{ marginTop: 24 }}>
+            <div className="about-title">
+              <h2>Lo que le gusta a {short}</h2>
+            </div>
+            <p>
+              Tocá las opciones para cambiarlas. Se guardan solas y cambian las
+              recomendadas del inicio.
+            </p>
+            <div className="account-pref-list" style={{ marginTop: 0 }}>
+              <ChipEditor
+                title="Actividades que le gustan"
+                options={asOptions(categoryOptions)}
+                selected={active.preferredCategories}
+                onChange={(next) =>
+                  updatePrefs({ preferredCategories: sortByOptions(next, categoryOptions) })
+                }
+              />
+              <ChipEditor
+                title="Días que le quedan bien"
+                options={dayOptions}
+                selected={active.preferredDays}
+                onChange={(next) =>
+                  updatePrefs({
+                    preferredDays: sortByOptions(
+                      next,
+                      dayOptions.map((day) => day.value),
+                    ),
+                  })
+                }
+              />
+              <ChipEditor
+                title="Momento del día"
+                options={asOptions(timeOptions)}
+                selected={active.preferredTimes}
+                onChange={(next) =>
+                  updatePrefs({ preferredTimes: sortByOptions(next, timeOptions) })
+                }
+              />
+            </div>
+          </section>
+
+          <section className="about-card" style={{ marginTop: 24 }}>
+            <div className="about-title">
+              <h2>Tus datos de contacto</h2>
+            </div>
+            <p>Las instituciones usan estos datos cuando la persona no atiende directamente.</p>
+            <div className="about-grid">
+              <span>
+                ◉ &nbsp;Nombre
+                <br />
+                <strong>{account.name}</strong>
+              </span>
+              <span>
+                ◎ &nbsp;Relación
+                <br />
+                <strong>{account.relationship || "Sin indicar"}</strong>
+              </span>
+              <span>
+                ☏ &nbsp;Tu celular
+                <br />
+                <strong>{account.phone || "Sin teléfono"}</strong>
+              </span>
+              <span>
+                ✉ &nbsp;Tu email
+                <br />
+                <strong>{account.email || "Sin email"}</strong>
+              </span>
+            </div>
+          </section>
         </div>
       </div>
     </main>
