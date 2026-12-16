@@ -110,7 +110,7 @@ export function activityCapacity(activity: Pick<CatalogActivity, "id">): Capacit
   }
   const seed = hash(activity.id)
   const total = [20, 25, 30, 35, 40][seed % 5]
-  const base = Math.round(total * (0.3 + ((seed >> 3) % 55) / 100))
+  const base = Math.round(total * (0.3 + ((seed >>> 3) % 55) / 100))
   return { taken: Math.min(total, base + taken), total, inquiries, sample: true }
 }
 
