@@ -10,6 +10,7 @@ export type Screen =
   | "payment"
   | "confirmation"
   | "institution"
+  | "institutionData"
 
 export type Activity = {
   id: string

@@ -6,7 +6,7 @@ import { type Screen } from "@/types"
  */
 export type Route =
   | { screen: "home" }
-  | { screen: "allActivities"; query?: string }
+  | { screen: "allActivities"; query?: string; highlight?: string }
   | { screen: "activities"; category: string }
   | { screen: "detail"; slug: string }
   | { screen: "payment"; slug: string }
@@ -16,6 +16,7 @@ export type Route =
   | { screen: "about" }
   | { screen: "contact" }
   | { screen: "institution" }
+  | { screen: "institutionData" }
 
 /** Pasa un texto a slug de URL: "Arte y Manualidades" → "arte-y-manualidades". */
 export function slugify(text: string) {
@@ -63,7 +64,17 @@ export function parseHash(hash: string): Route | null {
   if (first === "actividades" && segments.length === 1) {
     const params = new URLSearchParams(queryPart)
     const query = params.get("q")?.trim()
-    return query ? { screen: "allActivities", query } : { screen: "allActivities" }
+    // ?destacar=<slug>: la institución viene a ver cómo queda su actividad.
+    const highlight = params.get("destacar")?.trim()
+    return {
+      screen: "allActivities",
+      ...(query ? { query } : {}),
+      ...(highlight ? { highlight } : {}),
+    }
+  }
+
+  if (first === "institucion" && second === "datos" && segments.length === 2) {
+    return { screen: "institutionData" }
   }
 
   if (segments.length === 2 && second) {
@@ -81,10 +92,13 @@ export function routeToHash(route: Route): string {
   switch (route.screen) {
     case "home":
       return "#/"
-    case "allActivities":
-      return route.query
-        ? `#/actividades?q=${encodeURIComponent(route.query)}`
-        : "#/actividades"
+    case "allActivities": {
+      const params = new URLSearchParams()
+      if (route.query) params.set("q", route.query)
+      if (route.highlight) params.set("destacar", route.highlight)
+      const search = params.toString()
+      return search ? `#/actividades?${search}` : "#/actividades"
+    }
     case "activities":
       return `#/categoria/${encodeURIComponent(route.category)}`
     case "detail":
@@ -103,6 +117,8 @@ export function routeToHash(route: Route): string {
       return "#/contacto"
     case "institution":
       return "#/institucion"
+    case "institutionData":
+      return "#/institucion/datos"
   }
 }
 
@@ -115,6 +131,7 @@ export function simpleRoute(screen: Screen): Route | null {
     case "about":
     case "contact":
     case "institution":
+    case "institutionData":
       return { screen }
     case "allActivities":
       return { screen: "allActivities" }

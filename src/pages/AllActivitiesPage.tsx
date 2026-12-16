@@ -28,6 +28,8 @@ export default function AllActivitiesPage({
   filters: CatalogFilters
   onFiltersChange: (filters: CatalogFilters) => void
   initialQuery?: string
+  /** Slug de una actividad a resaltar (la institución viene a ver la suya). */
+  highlight?: string
 }) {
   const [query, setQuery] = useState(initialQuery ?? "")
   const [lastInitialQuery, setLastInitialQuery] = useState(initialQuery)

@@ -6,6 +6,8 @@ import Footer from "@/components/Footer"
 import Header from "@/components/Header"
 import InstitutionPanelPlaceholder from "@/components/account/InstitutionPanelPlaceholder"
 import InstitutionPage from "@/pages/InstitutionPage"
+import InstitutionDataPage from "@/pages/InstitutionDataPage"
+import { addEnrollment } from "@/lib/enrollments"
 import { syncInstitutionCatalog } from "@/lib/catalogSync"
 import MapModal from "@/components/MapModal"
 import RegistrationModal from "@/components/RegistrationModal"
@@ -206,10 +208,17 @@ export default function App() {
 
   /** Sigue con la acción de la actividad: pago si es paga, consulta si no. */
   function continueActivityFlow(detail: ActivityDetail) {
+    const by = account?.type === "moderator" ? "moderator" : "senior"
     if (isPaidDetail(detail)) {
       navigate({ screen: "payment", slug: activitySlug(detail.activity) })
       return
     }
+    // Gratis: queda anotada (ocupa lugar). "Consultar precio": es una consulta.
+    addEnrollment(
+      detail.activity.id,
+      detail.activity.cost === "Gratis" ? "inscripcion" : "consulta",
+      by,
+    )
     setShowConsultation(true)
   }
 
@@ -373,6 +382,9 @@ export default function App() {
           initialQuery={
             route.screen === "allActivities" ? route.query : undefined
           }
+          highlight={
+            route.screen === "allActivities" ? route.highlight : undefined
+          }
           onCategory={showCategory}
           onOpen={openDetail}
           filters={catalogFilters}
@@ -441,9 +453,14 @@ export default function App() {
       ) : screen === "payment" ? (
         <PaymentPage
           detail={selectedDetail}
-          onConfirm={() =>
+          onConfirm={() => {
+            addEnrollment(
+              selectedDetail.activity.id,
+              "pago",
+              account?.type === "moderator" ? "moderator" : "senior",
+            )
             navigate({ screen: "confirmation", slug: detailSlug })
-          }
+          }}
         />
       ) : screen === "confirmation" ? (
         <PaymentConfirmationPage
@@ -462,7 +479,15 @@ export default function App() {
         />
       ) : screen === "contact" ? (
         <ContactPage onBack={() => navigate(HOME)} />
-      ) : screen === "institution" ? (
+      ) : screen === "institutionData" && account?.type === "institution" && account.institutionName ? (
+        <InstitutionDataPage
+          institutionName={account.institutionName}
+          onViewActivity={(slug) =>
+            navigate({ screen: "allActivities", highlight: slug })
+          }
+          onBack={() => navigate({ screen: "institution" })}
+        />
+      ) : screen === "institution" || screen === "institutionData" ? (
         account?.type === "institution" && account.institutionName ? (
           <InstitutionPage
             institutionName={account.institutionName}
