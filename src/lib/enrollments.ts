@@ -15,7 +15,14 @@ export type Enrollment = {
   date: string
   /** Quién se anotó desde este dispositivo. */
   by: "senior" | "moderator" | "demo"
+  /** Moderador: id de la persona que anotó (cada persona cuenta aparte). */
+  seniorId?: string
+  /** Moderador: nombre de la persona que anotó. */
+  seniorName?: string
 }
+
+/** Persona anotada por un moderador. */
+export type EnrolledSenior = { id: string; name: string }
 
 const KEY = "nexar:inscripciones"
 const listeners = new Set<() => void>()
@@ -47,24 +54,44 @@ export function onEnrollmentsChange(listener: () => void) {
 
 /**
  * Registra una inscripción o consulta. Desde un mismo dispositivo se cuenta
- * una sola vez por actividad y tipo (salvo las de demo).
+ * una sola vez por actividad, tipo y persona (salvo las de demo): un
+ * moderador puede anotar a María y a Jorge en la misma actividad.
  */
 export function addEnrollment(
   activityId: string,
   kind: EnrollmentKind,
   by: Enrollment["by"] = "senior",
   date = new Date(),
+  senior?: EnrolledSenior,
 ) {
   const list = loadEnrollments()
   if (
     by !== "demo" &&
-    list.some((item) => item.activityId === activityId && item.kind === kind && item.by !== "demo")
+    list.some(
+      (item) =>
+        item.activityId === activityId &&
+        item.kind === kind &&
+        item.by !== "demo" &&
+        item.seniorId === senior?.id,
+    )
   ) {
     return false
   }
-  list.push({ activityId, kind, by, date: date.toISOString() })
+  const entry: Enrollment = { activityId, kind, by, date: date.toISOString() }
+  if (senior) {
+    entry.seniorId = senior.id
+    entry.seniorName = senior.name
+  }
+  list.push(entry)
   saveEnrollments(list)
   return true
+}
+
+/** Inscripciones y consultas hechas para una persona acompañada (más nuevas primero). */
+export function enrollmentsForSenior(seniorId: string) {
+  return loadEnrollments()
+    .filter((item) => item.seniorId === seniorId)
+    .sort((a, b) => b.date.localeCompare(a.date))
 }
 
 export function enrollmentsFor(activityId: string) {

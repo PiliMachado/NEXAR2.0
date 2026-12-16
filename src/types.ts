@@ -39,6 +39,24 @@ export type CatalogFilters = {
   neighborhoods: string[]
 }
 
+/**
+ * Persona mayor que acompaña un moderador. Un moderador puede acompañar a
+ * varias; las preferencias sirven para recomendarle actividades.
+ */
+export type SeniorProfile = {
+  id: string
+  name: string
+  /** Barrio de Montevideo o "Fuera de Montevideo". */
+  neighborhood?: string
+  /** A quién contactan las instituciones: al moderador o a la persona directamente. */
+  contact: "moderator" | "direct"
+  /** Celular de la persona (solo si el contacto es directo). */
+  phone?: string
+  preferredCategories: string[]
+  preferredDays: string[]
+  preferredTimes: string[]
+}
+
 export type RegistrationData = {
   type: "senior" | "moderator" | "institution"
   /** Persona que usa la cuenta: persona mayor, moderador o responsable. */
@@ -53,6 +71,8 @@ export type RegistrationData = {
   preferredCategories?: string[]
   preferredDays?: string[]
   preferredTimes?: string[]
+  /** Moderador: la persona que acompaña (registro en 4 pasos). */
+  senior?: SeniorProfile
   /** Institución */
   institutionName?: string
   nexarUser?: string

@@ -1,4 +1,6 @@
-import { type Activity } from "@/types"
+import { type Activity, type SeniorProfile } from "@/types"
+
+export type { SeniorProfile }
 
 /**
  * Persistencia simple en localStorage. Todo va envuelto en try/catch porque
@@ -30,6 +32,14 @@ export type StoredAccount = {
   createdAt?: string
   // Moderador
   relationship?: string
+  /** Personas que acompaña (al menos una). */
+  seniors?: SeniorProfile[]
+  /** Persona activa: a quién anota y para quién recomienda. */
+  activeSeniorId?: string
+  /**
+   * Formato anterior (una sola persona). Solo se leen para migrar a
+   * `seniors`; las cuentas nuevas no los guardan.
+   */
   seniorName?: string
   preferredCategories?: string[]
   preferredDays?: string[]
@@ -117,16 +127,77 @@ export function loadAccount(): StoredAccount | null {
   }
   if (type === "moderator") {
     account.relationship = optionalString(record.relationship)
-    account.seniorName = optionalString(record.seniorName)
-    account.preferredCategories = stringList(record.preferredCategories) ?? []
-    account.preferredDays = stringList(record.preferredDays) ?? []
-    account.preferredTimes = stringList(record.preferredTimes) ?? []
+    let seniors = Array.isArray(record.seniors)
+      ? record.seniors
+          .map(parseSenior)
+          .filter((item): item is SeniorProfile => item !== null)
+      : []
+    if (seniors.length === 0) {
+      // Cuenta del formato anterior: una sola persona con campos sueltos.
+      seniors = [
+        {
+          id: newSeniorId(),
+          name: optionalString(record.seniorName) ?? "La persona que acompañás",
+          contact: "moderator",
+          preferredCategories: stringList(record.preferredCategories) ?? [],
+          preferredDays: stringList(record.preferredDays) ?? [],
+          preferredTimes: stringList(record.preferredTimes) ?? [],
+        },
+      ]
+    }
+    account.seniors = seniors
+    account.activeSeniorId = seniors.some((item) => item.id === record.activeSeniorId)
+      ? (record.activeSeniorId as string)
+      : seniors[0].id
   }
   if (type === "institution") {
     account.institutionName = optionalString(record.institutionName) ?? record.name
     account.nexarUser = optionalString(record.nexarUser)
   }
   return account
+}
+
+function parseSenior(value: unknown): SeniorProfile | null {
+  if (!value || typeof value !== "object") return null
+  const record = value as Record<string, unknown>
+  if (!isString(record.id) || !isString(record.name) || !record.name.trim()) {
+    return null
+  }
+  const contact = record.contact === "direct" ? "direct" : "moderator"
+  return {
+    id: record.id,
+    name: record.name,
+    neighborhood: optionalString(record.neighborhood),
+    contact,
+    phone: contact === "direct" ? optionalString(record.phone) : undefined,
+    preferredCategories: stringList(record.preferredCategories) ?? [],
+    preferredDays: stringList(record.preferredDays) ?? [],
+    preferredTimes: stringList(record.preferredTimes) ?? [],
+  }
+}
+
+/** Id corto y único para una persona acompañada. */
+export function newSeniorId() {
+  return `p-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
+}
+
+/** Persona activa de un moderador (o null si la cuenta no es de moderador). */
+export function activeSenior(account: StoredAccount | null | undefined) {
+  if (!account?.active || account.type !== "moderator") return null
+  const seniors = account.seniors ?? []
+  return seniors.find((item) => item.id === account.activeSeniorId) ?? seniors[0] ?? null
+}
+
+/** "María Rodríguez" → "María". */
+export function firstName(name: string) {
+  return name.trim().split(/\s+/)[0] || name
+}
+
+/** "María Rodríguez" → "MR". */
+export function initialsOf(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  const letters = parts.length > 1 ? [parts[0], parts[parts.length - 1]] : parts
+  return letters.map((part) => part[0]?.toUpperCase() ?? "").join("") || "?"
 }
 
 export function saveAccount(account: StoredAccount | null) {
@@ -167,6 +238,43 @@ export function loadSaved(): Activity[] {
 
 export function saveSaved(saved: Activity[]) {
   writeJson(SAVED_KEY, saved)
+}
+
+/* Guardadas por persona (moderador): cada persona acompañada tiene su lista. */
+const SAVED_BY_SENIOR_KEY = "nexar:guardadas-por-persona"
+
+function loadSavedMap(): Record<string, unknown> {
+  const data = readJson(SAVED_BY_SENIOR_KEY)
+  return data && typeof data === "object" && !Array.isArray(data)
+    ? (data as Record<string, unknown>)
+    : {}
+}
+
+function cleanActivities(data: unknown): Activity[] {
+  if (!Array.isArray(data)) return []
+  const seen = new Set<string>()
+  return data.filter((item): item is Activity => {
+    if (!isActivity(item) || seen.has(item.id)) return false
+    seen.add(item.id)
+    return true
+  })
+}
+
+/**
+ * Guardadas de una persona. Si todavía no tiene lista propia (cuenta del
+ * formato anterior o recién creada), arranca con las guardadas generales.
+ */
+export function loadSavedFor(seniorId: string): Activity[] {
+  const map = loadSavedMap()
+  return seniorId in map ? cleanActivities(map[seniorId]) : loadSaved()
+}
+
+export function saveSavedFor(seniorId: string, saved: Activity[]) {
+  writeJson(SAVED_BY_SENIOR_KEY, { ...loadSavedMap(), [seniorId]: saved })
+}
+
+export function clearSavedBySenior() {
+  removeKey(SAVED_BY_SENIOR_KEY)
 }
 
 export function loadInterests(): string[] {

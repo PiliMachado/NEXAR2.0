@@ -539,3 +539,609 @@
   font-family: "Inter:Medium", Inter, sans-serif;
   font-weight: 500;
 }
+
+/* ---------- Moderador: registro en pasos ---------- */
+
+.account-progress-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.account-progress-text {
+  margin: 0;
+  color: #263238;
+  font-size: 17px;
+}
+
+.account-progress-text strong {
+  color: #17679C;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-weight: 600;
+}
+
+.account-progress {
+  display: grid;
+  gap: 6px;
+}
+
+.account-progress span {
+  height: 10px;
+  border-radius: 999px;
+  background: #D2E8F5;
+}
+
+.account-progress span.done {
+  background: #17679C;
+}
+
+.account-progress span.current {
+  background: #0B4F7A;
+}
+
+.account-step-heading {
+  margin: 0;
+  color: #0B4F7A;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.account-step-heading:focus {
+  outline: none;
+}
+
+.account-field-hint {
+  margin: -2px 0 0;
+  font-family: "Inter:Regular", Inter, sans-serif;
+  font-weight: 400;
+}
+
+.account-notice.account-notice-plain {
+  margin: 0;
+}
+
+.account-step-nav {
+  display: flex;
+  gap: 10px;
+}
+
+.account-step-nav .registration-submit {
+  flex: 1 1 auto;
+  min-height: 52px;
+  padding: 0 16px;
+  border-radius: 999px;
+}
+
+.account-step-secondary {
+  flex: 0 0 auto;
+  min-width: 112px;
+  min-height: 52px;
+  padding: 0 18px;
+  border: 1.5px solid #17679C;
+  border-radius: 999px;
+  background: #fff;
+  color: #17679C;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.account-step-secondary:focus-visible,
+.account-step-nav .registration-submit:focus-visible {
+  outline: 3px solid #17679C;
+  outline-offset: 2px;
+}
+
+.account-mod-success {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid #D2E8F5;
+  border-radius: 16px;
+  background: #F3FAFE;
+  color: #263238;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.account-mod-success p {
+  margin: 0;
+}
+
+.account-mod-success strong {
+  color: #0B4F7A;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-weight: 600;
+}
+
+.account-mod-success ul {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.account-mod-success-icon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #E7F5EC;
+  color: #1F5F37;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+/* ---------- Barra "Acompañando a…" ---------- */
+
+.companion-bar {
+  position: sticky;
+  top: calc(64px + env(safe-area-inset-top));
+  z-index: 40;
+  width: 100%;
+  border-bottom: 1px solid #D2E8F5;
+  background: #E3F4FC;
+  box-shadow: 0 6px 16px rgba(38, 50, 56, 0.06);
+}
+
+.companion-bar-inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 8px 16px;
+}
+
+.companion-avatar {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #17679C;
+  color: #fff;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.companion-avatar.small {
+  width: 40px;
+  height: 40px;
+}
+
+.companion-label {
+  min-width: 0;
+  flex: 1 1 auto;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  color: #263238;
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.companion-label span {
+  color: #4A555C;
+}
+
+.companion-label strong {
+  overflow: hidden;
+  color: #0B4F7A;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.companion-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.companion-button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 16px;
+  border: 1.5px solid #17679C;
+  border-radius: 999px;
+  background: #17679C;
+  color: #fff;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.companion-button.ghost {
+  background: #fff;
+  color: #17679C;
+}
+
+.companion-button:focus-visible,
+.companion-option:focus-visible {
+  outline: 3px solid #0B4F7A;
+  outline-offset: 2px;
+}
+
+.companion-caret {
+  font-size: 11px;
+}
+
+/* En celular, con varias personas, "Agregar persona" va dentro de la lista. */
+.companion-add-wide {
+  display: none;
+}
+
+.companion-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: min(60dvh, 420px);
+  overflow-y: auto;
+  padding: 4px 16px 16px;
+}
+
+.companion-list-title {
+  margin: 0;
+  color: #263238;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.companion-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.companion-option {
+  width: 100%;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border: 1.5px solid #D2E8F5;
+  border-radius: 14px;
+  background: #fff;
+  color: #263238;
+  text-align: left;
+}
+
+.companion-option.active {
+  border-color: #17679C;
+  box-shadow: 0 0 0 1px #17679C inset;
+}
+
+.companion-option-text {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.companion-option-text strong {
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.companion-option-text span {
+  color: #4A555C;
+  font-size: 16px;
+}
+
+.companion-check {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #17679C;
+  color: #fff;
+  font-size: 14px;
+}
+
+.companion-add-list {
+  align-self: flex-start;
+}
+
+@media (min-width: 768px) {
+  .companion-bar-inner,
+  .companion-list {
+    padding-right: 32px;
+    padding-left: 32px;
+  }
+
+  .companion-label {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0 6px;
+    align-items: baseline;
+  }
+
+  .companion-add-wide {
+    display: inline-flex;
+  }
+
+  .companion-add-list {
+    display: none;
+  }
+
+  .companion-list ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  /* En compu el header no es fijo: la barra queda pegada arriba al bajar. */
+  .companion-bar {
+    top: 0;
+  }
+
+  .companion-bar-inner,
+  .companion-list {
+    padding-right: clamp(32px, 5vw, 72px);
+    padding-left: clamp(32px, 5vw, 72px);
+  }
+}
+
+/* ---------- Inicio: recomendadas para la persona acompañada ---------- */
+
+.home-recommended {
+  width: min(1296px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 16px 8px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 10px 28px rgba(38, 50, 56, 0.12);
+}
+
+.home-recommended .home-section-heading {
+  margin-bottom: 0;
+}
+
+.home-recommended .home-section-heading h2 {
+  margin-bottom: 6px;
+  color: #0B4F7A;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-weight: 600;
+}
+
+@media (min-width: 768px) {
+  .home-recommended {
+    padding: 24px 24px 8px;
+  }
+}
+
+/* ---------- Perfil del moderador ---------- */
+
+.senior-list {
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.senior-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+  padding: 14px;
+  border: 1.5px solid #D2E8F5;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.senior-row.active {
+  border-color: #17679C;
+  background: #F3FAFE;
+  box-shadow: 0 0 0 1px #17679C inset;
+}
+
+.senior-row-info {
+  min-width: 0;
+  flex: 1 1 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.senior-row-info strong {
+  color: #263238;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.senior-row-info span {
+  color: #4A555C;
+  font-size: 16px;
+}
+
+.senior-active-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #17679C;
+  color: #fff;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.senior-row-actions {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.senior-row-actions button,
+.senior-add-button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid #17679C;
+  border-radius: 999px;
+  background: #fff;
+  color: #17679C;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.senior-row-actions button.primary {
+  background: #17679C;
+  color: #fff;
+}
+
+.senior-row-actions button.danger {
+  border-color: #B4483B;
+  color: #9B3D31;
+}
+
+.senior-row-actions button:focus-visible,
+.senior-add-button:focus-visible {
+  outline: 3px solid #17679C;
+  outline-offset: 2px;
+}
+
+.senior-add-button {
+  margin-top: 16px;
+}
+
+.senior-activities {
+  margin-top: 24px;
+}
+
+.senior-activities .profile-tabs {
+  height: auto;
+  min-height: 60px;
+  margin: 16px 0 20px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.senior-activities .profile-tabs button {
+  text-align: center;
+}
+
+.enrolled-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.enrolled-status {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #E7F5EC;
+  color: #1F5F37;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.enrolled-status.consulta {
+  background: #FFF4DC;
+  color: #6B4A00;
+}
+
+@media (min-width: 768px) {
+  .senior-row-actions {
+    width: auto;
+  }
+}
+
+@media (min-width: 1024px) {
+  .home-recommended .listing-card {
+    width: min(379px, 31vw);
+    flex: none;
+  }
+}
+
+/* Ajustes celular: barra compacta y recomendadas en carrusel horizontal. */
+.companion-label span {
+  white-space: nowrap;
+}
+
+.account-mod-success ul {
+  list-style: disc;
+}
+
+@media (max-width: 767.98px) {
+  .companion-bar-inner {
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .companion-avatar {
+    width: 36px;
+    height: 36px;
+    font-size: 15px;
+  }
+
+  .companion-button {
+    padding: 0 12px;
+  }
+
+  .home-recommended .home-cards {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 12px;
+  }
+
+  .home-recommended .listing-card {
+    width: 82%;
+    flex: none;
+    scroll-snap-align: start;
+  }
+}
+
+@media (min-width: 768px) {
+  .home-recommended .home-section-heading {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .home-recommended .home-section-heading button {
+    width: auto;
+  }
+}

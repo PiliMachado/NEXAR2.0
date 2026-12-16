@@ -1,16 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { activityDetails, type ActivityDetail } from "@/activityDetails"
 import { catalogActivities } from "@/catalog"
-import ConsultationModal from "@/components/ConsultationModal"
+import ConsultationModal, {
+  type ConsultationCompanion,
+} from "@/components/ConsultationModal"
+import CompanionBar from "@/components/account/CompanionBar"
+import SeniorDialog from "@/components/account/SeniorDialog"
 import Footer from "@/components/Footer"
 import Header from "@/components/Header"
 import InstitutionPanelPlaceholder from "@/components/account/InstitutionPanelPlaceholder"
 import InstitutionPage from "@/pages/InstitutionPage"
 import InstitutionDataPage from "@/pages/InstitutionDataPage"
 import { addEnrollment } from "@/lib/enrollments"
+import { recommendFor } from "@/lib/recommendations"
 import { syncInstitutionCatalog } from "@/lib/catalogSync"
 import MapModal from "@/components/MapModal"
-import RegistrationModal from "@/components/RegistrationModal"
+import RegistrationModal, {
+  type PendingActivityKind,
+} from "@/components/RegistrationModal"
 import Toast from "@/components/Toast"
 import {
   emptyCatalogFilters,
@@ -35,11 +42,16 @@ import {
   type Route,
 } from "@/lib/router"
 import {
+  activeSenior,
+  clearSavedBySenior,
+  firstName,
   loadAccount,
   loadSaved,
+  loadSavedFor,
   saveAccount,
   saveInterests,
   saveSaved,
+  saveSavedFor,
   type StoredAccount,
 } from "@/lib/storage"
 import AboutPage from "@/pages/AboutPage"
@@ -57,6 +69,7 @@ import {
   type CatalogFilters,
   type MapView,
   type RegistrationData,
+  type SeniorProfile,
 } from "@/types"
 
 type ToastState = {
@@ -93,6 +106,14 @@ function resolveRoute(route: Route | null, accountActive: boolean): Route {
   return route
 }
 
+/** Qué acción retoma el registro: pagar, consultar precio o anotarse. */
+function pendingActivityKind(activity: Activity | null): PendingActivityKind | undefined {
+  if (!activity) return undefined
+  const detail = buildDetail(activity)
+  if (isPaidDetail(detail)) return "pago"
+  return activity.cost === "Gratis" ? "inscripcion" : "consulta"
+}
+
 export default function App() {
   const [account, setAccount] = useState<StoredAccount | null>(loadAccount)
   const accountActive = Boolean(account?.active)
@@ -107,10 +128,21 @@ export default function App() {
     }
     return resolved
   })
-  const [saved, setSaved] = useState<Activity[]>(loadSaved)
+  // Moderador: la persona acompañada activa (a nombre de quién se anota).
+  const senior = activeSenior(account)
+  const seniorId = senior?.id
+  const seniorShort = senior ? firstName(senior.name) : undefined
+  // Las guardadas del moderador son de cada persona que acompaña.
+  const [saved, setSaved] = useState<Activity[]>(() =>
+    seniorId ? loadSavedFor(seniorId) : loadSaved(),
+  )
   const [toast, setToast] = useState<ToastState | null>(null)
   const [mapView, setMapView] = useState<MapView | null>(null)
   const [showConsultation, setShowConsultation] = useState(false)
+  const [consultationCompanion, setConsultationCompanion] =
+    useState<ConsultationCompanion | null>(null)
+  /** Agregar ("new") o editar una persona acompañada. */
+  const [seniorDialog, setSeniorDialog] = useState<SeniorProfile | "new" | null>(null)
   const [catalogFilters, setCatalogFilters] =
     useState<CatalogFilters>(emptyCatalogFilters)
   const [showRegistration, setShowRegistration] = useState(false)
@@ -118,7 +150,10 @@ export default function App() {
   const toastTimer = useRef<number | null>(null)
   const internalHash = useRef<string | null>(null)
 
-  useEffect(() => saveSaved(saved), [saved])
+  useEffect(() => {
+    if (seniorId) saveSavedFor(seniorId, saved)
+    else saveSaved(saved)
+  }, [saved, seniorId])
   useEffect(() => saveAccount(account), [account])
 
   useEffect(() => {
@@ -206,20 +241,53 @@ export default function App() {
     navigate(text ? { screen: "allActivities", query: text } : { screen: "allActivities" })
   }
 
-  /** Sigue con la acción de la actividad: pago si es paga, consulta si no. */
-  function continueActivityFlow(detail: ActivityDetail) {
-    const by = account?.type === "moderator" ? "moderator" : "senior"
+  /** Datos del moderador para el aviso de "¡Listo! Anotaste a María…". */
+  function companionFor(
+    activityName: string,
+    kind: ConsultationCompanion["kind"],
+    current: StoredAccount | null = account,
+  ): ConsultationCompanion | null {
+    const person = activeSenior(current)
+    if (!person || !current) return null
+    const direct = person.contact === "direct"
+    return {
+      seniorName: firstName(person.name),
+      activityName,
+      kind,
+      contactIsSenior: direct,
+      contactPhone: direct ? person.phone : current.phone || undefined,
+    }
+  }
+
+  function openConsultation(companion: ConsultationCompanion | null) {
+    setConsultationCompanion(companion)
+    setShowConsultation(true)
+  }
+
+  /**
+   * Sigue con la acción de la actividad: pago si es paga, consulta si no.
+   * `current` permite pasar la cuenta recién creada (antes de que se guarde).
+   */
+  function continueActivityFlow(
+    detail: ActivityDetail,
+    current: StoredAccount | null = account,
+  ) {
+    const person = activeSenior(current)
+    const by = current?.type === "moderator" ? "moderator" : "senior"
     if (isPaidDetail(detail)) {
       navigate({ screen: "payment", slug: activitySlug(detail.activity) })
       return
     }
     // Gratis: queda anotada (ocupa lugar). "Consultar precio": es una consulta.
+    const kind = detail.activity.cost === "Gratis" ? "inscripcion" : "consulta"
     addEnrollment(
       detail.activity.id,
-      detail.activity.cost === "Gratis" ? "inscripcion" : "consulta",
+      kind,
       by,
+      undefined,
+      person ? { id: person.id, name: person.name } : undefined,
     )
-    setShowConsultation(true)
+    openConsultation(companionFor(detail.activity.name, kind, current))
   }
 
   function accountFromRegistration(data: RegistrationData): StoredAccount {
@@ -232,13 +300,19 @@ export default function App() {
       createdAt: new Date().toISOString(),
     }
     if (data.type === "moderator") {
-      return {
-        ...base,
-        relationship: data.relationship,
-        seniorName: data.seniorName,
+      const person: SeniorProfile = data.senior ?? {
+        id: `p-${Date.now().toString(36)}`,
+        name: data.seniorName || "La persona que acompañás",
+        contact: "moderator",
         preferredCategories: data.preferredCategories ?? [],
         preferredDays: data.preferredDays ?? [],
         preferredTimes: data.preferredTimes ?? [],
+      }
+      return {
+        ...base,
+        relationship: data.relationship,
+        seniors: [person],
+        activeSeniorId: person.id,
       }
     }
     if (data.type === "institution") {
@@ -269,20 +343,88 @@ export default function App() {
       if (!isPaidDetail(detail) && !onThisDetail) {
         navigate({ screen: "detail", slug })
       }
-      continueActivityFlow(detail)
+      continueActivityFlow(detail, nextAccount)
     } else if (data.type === "institution") {
       navigate({ screen: "institution" })
+    } else if (data.type === "moderator") {
+      // "Ver actividades para María": el inicio muestra sus recomendadas.
+      navigate(HOME)
     } else {
       navigate({ screen: "profile" })
     }
+    const person = activeSenior(nextAccount)
     showToastMessage({
       message:
         data.type === "institution"
           ? data.isLogin
             ? `¡Hola! Ingresaste como ${data.institutionName}.`
             : "¡Listo, ya podés usar el panel de tu institución!"
-          : "¡Listo, tu cuenta está creada!",
+          : person
+            ? `¡Listo! Ya podés anotar a ${firstName(person.name)}.`
+            : "¡Listo, tu cuenta está creada!",
     })
+  }
+
+  /* ---------- Moderador: personas que acompaña ---------- */
+
+  function selectSenior(id: string, announce = true) {
+    if (!account || account.type !== "moderator" || id === seniorId) return
+    const person = account.seniors?.find((item) => item.id === id)
+    if (!person) return
+    setAccount({ ...account, activeSeniorId: id })
+    setSaved(loadSavedFor(id))
+    if (announce) {
+      showToastMessage({ message: `Ahora acompañás a ${firstName(person.name)}.` })
+    }
+  }
+
+  function saveSenior(person: SeniorProfile) {
+    if (!account || account.type !== "moderator") return
+    const list = account.seniors ?? []
+    const exists = list.some((item) => item.id === person.id)
+    setSeniorDialog(null)
+    if (exists) {
+      setAccount({
+        ...account,
+        seniors: list.map((item) => (item.id === person.id ? person : item)),
+      })
+      showToastMessage({ message: `Guardamos los cambios de ${firstName(person.name)}.` })
+      return
+    }
+    // Persona nueva: arranca sin guardadas y pasa a ser la activa.
+    saveSavedFor(person.id, [])
+    setAccount({ ...account, seniors: [...list, person], activeSeniorId: person.id })
+    setSaved([])
+    showToastMessage({
+      message: `Agregaste a ${firstName(person.name)}. Ahora la estás acompañando.`,
+    })
+  }
+
+  function updateSenior(id: string, patch: Partial<SeniorProfile>) {
+    setAccount((current) =>
+      current && current.type === "moderator"
+        ? {
+            ...current,
+            seniors: (current.seniors ?? []).map((item) =>
+              item.id === id ? { ...item, ...patch } : item,
+            ),
+          }
+        : current,
+    )
+  }
+
+  function removeSenior(id: string) {
+    if (!account || account.type !== "moderator") return
+    const list = account.seniors ?? []
+    if (list.length <= 1) return
+    const remaining = list.filter((item) => item.id !== id)
+    const removed = list.find((item) => item.id === id)
+    const nextActive = id === seniorId ? remaining[0].id : seniorId
+    setAccount({ ...account, seniors: remaining, activeSeniorId: nextActive })
+    if (id === seniorId && nextActive) setSaved(loadSavedFor(nextActive))
+    if (removed) {
+      showToastMessage({ message: `Quitaste a ${firstName(removed.name)} de tu cuenta.` })
+    }
   }
 
   function toggleSaved(activity: Activity) {
@@ -369,11 +511,29 @@ export default function App() {
           openRegistration()
         }}
       />
+      {senior &&
+        account?.type === "moderator" &&
+        screen !== "institution" &&
+        screen !== "institutionData" && (
+          <CompanionBar
+            seniors={account.seniors ?? []}
+            activeId={senior.id}
+            onSelect={(id) => selectSenior(id)}
+            onAdd={() => setSeniorDialog("new")}
+          />
+        )}
       {screen === "home" ? (
         <HomePage
           onViewAll={viewAll}
           onCategory={showCategory}
           onOpen={openDetailByName}
+          recommended={
+            senior && seniorShort
+              ? { name: seniorShort, ...recommendFor(senior) }
+              : undefined
+          }
+          onOpenActivity={openDetail}
+          onEditPreferences={() => navigate({ screen: "profile" })}
         />
       ) : screen === "allActivities" ? (
         <AllActivitiesPage
@@ -446,8 +606,11 @@ export default function App() {
           }}
           onShowActivityMap={showDetailMap}
           onPrimaryAction={startActivityFlow}
+          actingFor={seniorShort}
           onChat={() =>
-            accountActive ? setShowConsultation(true) : startActivityFlow()
+            accountActive
+              ? openConsultation(companionFor(selectedDetail.activity.name, "chat"))
+              : startActivityFlow()
           }
         />
       ) : screen === "payment" ? (
@@ -458,6 +621,8 @@ export default function App() {
               selectedDetail.activity.id,
               "pago",
               account?.type === "moderator" ? "moderator" : "senior",
+              undefined,
+              senior ? { id: senior.id, name: senior.name } : undefined,
             )
             navigate({ screen: "confirmation", slug: detailSlug })
           }}
@@ -527,6 +692,7 @@ export default function App() {
           account={account}
           onCreateAccount={openRegistration}
           onLogout={() => {
+            clearSavedBySenior()
             setAccount(null)
             setSaved([])
             navigate({ screen: "home" })
@@ -534,6 +700,11 @@ export default function App() {
           onUpdateAccount={(patch) =>
             setAccount((current) => (current ? { ...current, ...patch } : current))
           }
+          onSelectSenior={(id) => selectSenior(id)}
+          onAddSenior={() => setSeniorDialog("new")}
+          onEditSenior={(person) => setSeniorDialog(person)}
+          onRemoveSenior={removeSenior}
+          onUpdateSenior={updateSenior}
           onOpenInstitutionPanel={() => navigate({ screen: "institution" })}
         />
       )}
@@ -558,6 +729,7 @@ export default function App() {
       {showRegistration && (
         <RegistrationModal
           activityName={pendingActivity?.name}
+          activityKind={pendingActivityKind(pendingActivity)}
           onClose={() => {
             setShowRegistration(false)
             setPendingActivity(null)
@@ -567,11 +739,19 @@ export default function App() {
       )}
       {showConsultation && (
         <ConsultationModal
+          companion={consultationCompanion ?? undefined}
           onClose={() => setShowConsultation(false)}
           onHome={() => {
             setShowConsultation(false)
             navigate(HOME)
           }}
+        />
+      )}
+      {seniorDialog && (
+        <SeniorDialog
+          senior={seniorDialog === "new" ? undefined : seniorDialog}
+          onClose={() => setSeniorDialog(null)}
+          onSave={saveSenior}
         />
       )}
     </div>
