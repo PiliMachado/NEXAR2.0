@@ -9,11 +9,10 @@
 }
 
 .capacity-badge {
-  max-width: calc(50% - 15px);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
+  gap: 5px;
+  padding: 6px 10px;
   border: 1.5px solid #17679C;
   border-radius: 999px;
   background: #fff;
@@ -209,5 +208,18 @@
   .highlight-banner button {
     width: 100%;
     justify-content: center;
+  }
+}
+
+/* Tarjetas angostas (p. ej. el carrusel de recomendadas en celular):
+   el contador sube arriba para no pisar el costo. */
+.card-media {
+  container-type: inline-size;
+}
+
+@container (max-width: 280px) {
+  .card-media .capacity-badge {
+    top: 10px;
+    bottom: auto;
   }
 }
