@@ -1,4 +1,6 @@
+import CapacityBadge from "@/components/CapacityBadge"
 import { homeActivities } from "@/data/home"
+import { findActivityByName } from "@/lib/activityRoutes"
 
 export default function HomeActivityCard({
   activity,
@@ -7,6 +9,8 @@ export default function HomeActivityCard({
   activity: typeof homeActivities[number]
   onOpen: () => void
 }) {
+  // Se cuentan los lugares de la actividad real que abre la tarjeta.
+  const target = findActivityByName(activity.name, activity.place) ?? activity
   return (
     <article
       className="home-activity-card clickable-card"
@@ -23,6 +27,7 @@ export default function HomeActivityCard({
     >
       <div className="card-media">
         <img className="home-card-photo" src={activity.image} alt="" />
+        <CapacityBadge activity={target} />
         <span className={activity.cost === "Gratis" ? "cost free" : "cost"}>
           {activity.cost}
         </span>

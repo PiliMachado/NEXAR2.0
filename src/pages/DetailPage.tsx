@@ -2,6 +2,7 @@ import { institutionActivityExtra } from "@/lib/institutionActivities"
 import { activityDetails, type ActivityDetail } from "@/activityDetails"
 import { activityDescriptions } from "@/activityDescriptions"
 import { documentedActivities } from "@/catalog"
+import CapacityBadge, { CapacityFullNotice } from "@/components/CapacityBadge"
 import Filters from "@/components/Filters"
 import ListingActivityCard from "@/components/ListingActivityCard"
 import { BookmarkIcon } from "@/components/icons"
@@ -198,6 +199,7 @@ export default function DetailPage({
           <DetailFact icon="/assets/72cd1.svg" label="Costo">
             {detail.detailCost}
           </DetailFact>
+          <CapacityBadge activity={detail.activity} variant="detail" />
           {!detail.verificationAfterCta && <VerificationBadge />}
           <button
             className={
@@ -214,6 +216,7 @@ export default function DetailPage({
                 ? "Consultar precio de la actividad"
                 : detail.cta}
           </button>
+          <CapacityFullNotice activity={detail.activity} />
           {detail.verificationAfterCta && <VerificationBadge />}
           <div className="detail-secondary-actions">
             <button

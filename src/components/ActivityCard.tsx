@@ -1,3 +1,4 @@
+import CapacityBadge from "@/components/CapacityBadge"
 import { BookmarkIcon, ClockIcon } from "@/components/icons"
 import { type Activity } from "@/types"
 
@@ -30,6 +31,7 @@ export default function ActivityCard({
     >
       <div className="card-media">
         <img className="activity-photo" src={activity.image} alt="" />
+        <CapacityBadge activity={activity} />
         <span className={activity.cost === "Gratis" ? "cost free" : "cost"}>
           {activity.cost}
         </span>

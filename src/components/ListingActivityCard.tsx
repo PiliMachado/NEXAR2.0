@@ -1,15 +1,24 @@
+import CapacityBadge from "@/components/CapacityBadge"
 import { type Activity } from "@/types"
 
 export default function ListingActivityCard({
   activity,
   onOpen,
+  highlighted = false,
 }: {
   activity: Activity
   onOpen?: (activity: Activity) => void
+  /** Resalta la tarjeta ("Tu actividad"): la institución viene a ver la suya. */
+  highlighted?: boolean
 }) {
   return (
     <article
-      className="listing-card clickable-card"
+      className={
+        highlighted
+          ? "listing-card clickable-card highlighted"
+          : "listing-card clickable-card"
+      }
+      id={highlighted ? "actividad-destacada" : undefined}
       role="button"
       tabIndex={onOpen ? 0 : -1}
       onClick={() => onOpen?.(activity)}
@@ -19,10 +28,14 @@ export default function ListingActivityCard({
           onOpen(activity)
         }
       }}
-      aria-label={`Ver detalle de ${activity.name}`}
+      aria-label={`${highlighted ? "Tu actividad: " : ""}Ver detalle de ${activity.name}`}
     >
       <div className="card-media">
         <img className="listing-card-photo" src={activity.image} alt="" />
+        {highlighted && (
+          <span className="completed-badge highlight-tag">Tu actividad</span>
+        )}
+        <CapacityBadge activity={activity} />
         <span className={activity.cost === "Gratis" ? "cost free" : "cost"}>
           {activity.cost}
         </span>
