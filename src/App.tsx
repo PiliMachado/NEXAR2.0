@@ -88,7 +88,15 @@ function isPaidDetail(detail: ActivityDetail) {
  * Valida una ruta: si el slug no existe cae al inicio, y el pago/confirmación
  * sin cuenta vuelven a la ficha de la actividad.
  */
-function resolveRoute(route: Route | null, accountActive: boolean): Route {
+function resolveRoute(
+  route: Route | null,
+  accountActive: boolean,
+  isInstitution = false,
+): Route {
+  // Para una institución con sesión, el inicio es su panel.
+  if (isInstitution && (!route || route.screen === "home")) {
+    return { screen: "institution" }
+  }
   if (!route) return HOME
   if (route.screen === "activities") {
     return findCategoryBySlug(route.category) ? route : HOME
@@ -119,9 +127,12 @@ export default function App() {
   const accountActive = Boolean(account?.active)
   const accountActiveRef = useRef(accountActive)
   accountActiveRef.current = accountActive
+  const isInstitution = Boolean(accountActive && account?.type === "institution")
+  const isInstitutionRef = useRef(isInstitution)
+  isInstitutionRef.current = isInstitution
 
   const [route, setRoute] = useState<Route>(() => {
-    const resolved = resolveRoute(readCurrentRoute(), accountActive)
+    const resolved = resolveRoute(readCurrentRoute(), accountActive, isInstitution)
     if (typeof window !== "undefined") {
       const hash = routeToHash(resolved)
       if (window.location.hash !== hash) replaceHash(hash)
@@ -167,7 +178,11 @@ export default function App() {
     function onHashChange() {
       syncInstitutionCatalog()
       const parsed = parseHash(window.location.hash)
-      const resolved = resolveRoute(parsed, accountActiveRef.current)
+      const resolved = resolveRoute(
+        parsed,
+        accountActiveRef.current,
+        isInstitutionRef.current,
+      )
       const hash = routeToHash(resolved)
       if (!parsed || routeToHash(parsed) !== hash) replaceHash(hash)
 
@@ -396,7 +411,7 @@ export default function App() {
     setAccount({ ...account, seniors: [...list, person], activeSeniorId: person.id })
     setSaved([])
     showToastMessage({
-      message: `Agregaste a ${firstName(person.name)}. Ahora la estás acompañando.`,
+      message: `Agregaste a ${firstName(person.name)}. Ahora la cuenta acompaña a ${firstName(person.name)}.`,
     })
   }
 
@@ -631,6 +646,7 @@ export default function App() {
         <PaymentConfirmationPage
           detail={selectedDetail}
           onHome={() => navigate(HOME)}
+          actingFor={seniorShort}
         />
       ) : screen === "about" ? (
         <AboutPage

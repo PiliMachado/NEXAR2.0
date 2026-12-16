@@ -4,9 +4,12 @@ import FlowBreadcrumbs from "@/components/FlowBreadcrumbs"
 export default function PaymentConfirmationPage({
   detail,
   onHome,
+  actingFor,
 }: {
   detail: ActivityDetail
   onHome: () => void
+  /** Nombre de la persona mayor si paga un moderador. */
+  actingFor?: string
 }) {
   const price = detail.detailCost
   const institution = detail.activity.institution.replace(/\s*·\s*Verificada$/, "")
@@ -39,7 +42,7 @@ export default function PaymentConfirmationPage({
           <span>
             <img src="/assets/2468c.svg" alt="" />
           </span>
-          <h1>¡Listo, ya sos parte!</h1>
+          <h1>{actingFor ? `¡Listo, ${actingFor} ya es parte!` : "¡Listo, ya sos parte!"}</h1>
           <p>
             Tu pago se procesó con éxito. Anotate el día y la hora, porque a
             partir de ahora vas a estar nexeando con gente que también quiere

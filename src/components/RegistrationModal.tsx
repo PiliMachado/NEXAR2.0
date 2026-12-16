@@ -129,7 +129,7 @@ function validate(
 
 const titles: Record<AccountType, string> = {
   senior: "Creá tu cuenta para participar",
-  moderator: "Creá tu cuenta para participar",
+  moderator: "Creá tu cuenta para acompañar a alguien",
   institution: "Cuenta de institución",
 }
 
