@@ -545,18 +545,6 @@ export default function RegistrationModal({
             />
           )}
 
-          {!activityName && !isInstitution && !(isModerator && modStep > 1) && (
-            <button
-              type="button"
-              className="account-link-button"
-              onClick={() => {
-                changeType("institution")
-                goToStep("login")
-              }}
-            >
-              ¿Sos una institución y ya tenés cuenta? Ingresá acá
-            </button>
-          )}
 
           {!isInstitution && !(isModerator && modStep > 1) && (
             <p className="registration-intro">

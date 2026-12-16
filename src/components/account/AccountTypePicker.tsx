@@ -15,7 +15,7 @@ const typeCards: { type: AccountType; title: string; description: string }[] = [
   {
     type: "institution",
     title: "Institución",
-    description: "Publicamos y gestionamos actividades.",
+    description: "Publicamos actividades. Si ya tienen cuenta, ingresan desde acá.",
   },
 ]
 
