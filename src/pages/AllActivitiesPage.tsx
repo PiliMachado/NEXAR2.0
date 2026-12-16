@@ -1,9 +1,10 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { catalogActivities } from "@/catalog"
 import Filters from "@/components/Filters"
 import ListingActivityCard from "@/components/ListingActivityCard"
 import { homeCategories } from "@/data/home"
 import { emptyCatalogFilters, matchesCatalogFilters } from "@/lib/activities"
+import { activitySlug } from "@/lib/activityRoutes"
 import {
   activitiesLabel,
   matchesSearch,
@@ -12,6 +13,7 @@ import {
   type SortOption,
 } from "@/lib/search"
 import "@/styles/search.css"
+import "@/styles/capacity.css"
 import { type Activity, type CatalogFilters } from "@/types"
 
 export default function AllActivitiesPage({
@@ -21,6 +23,7 @@ export default function AllActivitiesPage({
   filters,
   onFiltersChange,
   initialQuery,
+  highlight,
 }: {
   onCategory: (category: string) => void
   onOpen: (activity: Activity) => void
@@ -34,6 +37,34 @@ export default function AllActivitiesPage({
   const [query, setQuery] = useState(initialQuery ?? "")
   const [lastInitialQuery, setLastInitialQuery] = useState(initialQuery)
   const [sort, setSort] = useState<SortOption>("suggested")
+  const [lastHighlight, setLastHighlight] = useState<string | undefined>()
+
+  const highlighted = highlight
+    ? catalogActivities.find((activity) => activitySlug(activity) === highlight)
+    : undefined
+
+  // La institución viene a ver su actividad: se limpia la búsqueda para que
+  // la tarjeta quede visible.
+  if (highlight !== lastHighlight) {
+    setLastHighlight(highlight)
+    if (highlighted) setQuery("")
+  }
+
+  useEffect(() => {
+    if (!highlighted) return
+    if (Object.values(filters).some((values) => values.length > 0)) {
+      onFiltersChange(emptyCatalogFilters)
+    }
+    // Se espera a que termine el scroll al inicio de la navegación.
+    const timer = window.setTimeout(() => {
+      document
+        .getElementById("actividad-destacada")
+        ?.scrollIntoView({ behavior: "smooth", block: "center" })
+    }, 400)
+    return () => window.clearTimeout(timer)
+    // Solo al llegar con una actividad destacada nueva.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [highlighted?.id])
 
   // Si App manda una búsqueda nueva (p. ej. desde el Inicio), la tomamos.
   if (initialQuery !== lastInitialQuery) {
@@ -61,6 +92,25 @@ export default function AllActivitiesPage({
 
   return (
     <>
+      {highlighted && (
+        <section className="highlight-banner" aria-label="Vista previa de tu actividad">
+          <p>
+            Así ven las personas tu actividad en NEXAR
+            <span>Tu actividad está marcada con un borde azul y la etiqueta "Tu actividad".</span>
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              window.location.hash = "#/institucion"
+            }}
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M19 12H5M11 6l-6 6 6 6" />
+            </svg>
+            Volver a mi panel
+          </button>
+        </section>
+      )}
       <section className="all-search-area">
         <p>Buscá tu actividad por nombre, categoría, barrio o institución.</p>
         <div className="all-search-actions">
@@ -175,6 +225,7 @@ export default function AllActivitiesPage({
                   key={activity.id}
                   activity={activity}
                   onOpen={onOpen}
+                  highlighted={activity.id === highlighted?.id}
                 />
               ))}
             </div>
