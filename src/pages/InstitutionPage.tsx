@@ -1,16 +1,16 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { type CatalogActivity } from "@/catalog"
 import ActivityWizard from "@/components/institution/ActivityWizard"
 import ConfirmDialog from "@/components/institution/ConfirmDialog"
-import InstitutionActivityCard from "@/components/institution/InstitutionActivityCard"
+import InstitutionActivityStrip from "@/components/institution/InstitutionActivityStrip"
+import { goToPublicActivity } from "@/components/institution/institutionLinks"
 import PublicBackButton from "@/components/PublicBackButton"
+import { activityCapacity, onEnrollmentsChange } from "@/lib/enrollments"
 import {
-  buildDateRangeText,
   deleteInstitutionActivity,
   institutionDisplayName,
   institutionVenues,
   loadInstitutionActivities,
-  toCatalogActivity,
   type ActivityKind,
   type InstitutionActivity,
 } from "@/lib/institutionActivities"
@@ -20,6 +20,7 @@ type InstitutionPageProps = {
   institutionName: string
   /** Usuario de NEXAR con el que entró la institución (p. ej. fundacionastur@nexar.com). */
   nexarUser?: string
+  /** Ya no se usa: "Ver actividad" lleva al listado con la actividad resaltada. */
   onViewActivity?: (activity: CatalogActivity) => void
   onBack?: () => void
   onLogout?: () => void
@@ -36,12 +37,6 @@ const kindFilters: { value: KindFilter; label: string }[] = [
   { value: "ongoing", label: "Todo el año" },
 ]
 
-const kindNames: Record<ActivityKind, string> = {
-  course: "Curso",
-  single: "Un solo día",
-  ongoing: "Todo el año",
-}
-
 const emptyByKind: Record<ActivityKind, string> = {
   course: "Todavía no cargaste cursos.",
   single: "Todavía no cargaste charlas ni actividades de un solo día.",
@@ -53,7 +48,6 @@ type Notice = { message: string; activity?: InstitutionActivity }
 export default function InstitutionPage({
   institutionName,
   nexarUser,
-  onViewActivity,
   onBack,
   onLogout,
   onOpenProfile,
@@ -65,8 +59,13 @@ export default function InstitutionPage({
   const [editing, setEditing] = useState<InstitutionActivity | undefined>()
   const [filter, setFilter] = useState<KindFilter>("all")
   const [toDelete, setToDelete] = useState<InstitutionActivity | null>(null)
-  const [viewing, setViewing] = useState<InstitutionActivity | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
+  /** Actividad recién publicada o editada: se resalta un momento. */
+  const [highlightId, setHighlightId] = useState<string | null>(null)
+  const [highlightLabel, setHighlightLabel] = useState("Recién publicada")
+  const highlightRef = useRef<HTMLElement>(null)
+  // Cambia cuando alguien se anota: vuelve a calcular los contadores.
+  const [, setEnrollmentsVersion] = useState(0)
 
   const displayName = institutionDisplayName(institutionName)
   const venues = useMemo(() => institutionVenues(institutionName), [institutionName, activities])
@@ -78,6 +77,26 @@ export default function InstitutionPage({
   useEffect(() => {
     if (mode === "panel") window.scrollTo({ top: 0 })
   }, [mode])
+
+  useEffect(() => {
+    const bump = () => setEnrollmentsVersion((value) => value + 1)
+    const stop = onEnrollmentsChange(bump)
+    window.addEventListener("storage", bump)
+    return () => {
+      stop()
+      window.removeEventListener("storage", bump)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!highlightId || mode !== "panel") return
+    const element = highlightRef.current
+    if (element && element.getBoundingClientRect().top > window.innerHeight * 0.6) {
+      element.scrollIntoView({ block: "center" })
+    }
+    const timer = window.setTimeout(() => setHighlightId(null), 6000)
+    return () => window.clearTimeout(timer)
+  }, [highlightId, mode])
 
   const counts = useMemo(() => {
     const result: Record<KindFilter, number> = { all: activities.length, course: 0, single: 0, ongoing: 0 }
@@ -101,8 +120,7 @@ export default function InstitutionPage({
   }
 
   function view(activity: InstitutionActivity) {
-    if (onViewActivity) onViewActivity(toCatalogActivity(activity))
-    else setViewing(activity)
+    goToPublicActivity(activity)
   }
 
   if (mode === "form") {
@@ -117,6 +135,8 @@ export default function InstitutionPage({
           onSaved={(activity, wasEditing) => {
             refresh()
             setFilter("all")
+            setHighlightId(activity.id)
+            setHighlightLabel(wasEditing ? "Cambios guardados" : "Recién publicada")
             setNotice({
               message: wasEditing
                 ? `Guardaste los cambios de «${activity.name}».`
@@ -183,9 +203,16 @@ export default function InstitutionPage({
             Lo que cargás se publica al instante.
           </p>
         </div>
-        <button type="button" className="inst-primary-button big inst-new-button" onClick={() => openForm()}>
-          <span aria-hidden="true">+</span> Cargar nueva actividad
-        </button>
+        <div className="inst-heading-actions">
+          {activities.length > 0 && (
+            <a className="inst-secondary-button big" href="#/institucion/datos">
+              Ver datos
+            </a>
+          )}
+          <button type="button" className="inst-primary-button big inst-new-button" onClick={() => openForm()}>
+            <span aria-hidden="true">+</span> Cargar nueva actividad
+          </button>
+        </div>
       </header>
 
       {notice && (
@@ -249,41 +276,20 @@ export default function InstitutionPage({
               </button>
             </div>
           ) : (
-            <div className="inst-grid">
-              {visible.map((activity) => {
-                const range = buildDateRangeText(activity.details)
-                const { details } = activity
-                return (
-                  <InstitutionActivityCard
-                    key={activity.id}
-                    activity={activity}
-                    meta={
-                      <>
-                        {details.kind && <span className="inst-kind-tag">{kindNames[details.kind]}</span>}
-                        {range && details.kind === "course" && <span>{range.replace(" / ", " al ")}</span>}
-                        {details.spotsMode && (
-                          <span>
-                            {details.spotsMode === "unlimited" ? "Cupos sin límite" : `${details.spots} cupos`}
-                          </span>
-                        )}
-                      </>
-                    }
-                    actions={
-                      <>
-                        <button type="button" onClick={() => view(activity)}>
-                          Ver
-                        </button>
-                        <button type="button" onClick={() => openForm(activity)}>
-                          Editar
-                        </button>
-                        <button type="button" className="danger" onClick={() => setToDelete(activity)}>
-                          Eliminar
-                        </button>
-                      </>
-                    }
-                  />
-                )
-              })}
+            <div className="inst-strips">
+              {visible.map((activity) => (
+                <InstitutionActivityStrip
+                  key={activity.id}
+                  ref={activity.id === highlightId ? highlightRef : undefined}
+                  activity={activity}
+                  capacity={activityCapacity(activity)}
+                  highlighted={activity.id === highlightId}
+                  highlightLabel={highlightLabel}
+                  onView={() => view(activity)}
+                  onEdit={() => openForm(activity)}
+                  onDelete={() => setToDelete(activity)}
+                />
+              ))}
             </div>
           )}
         </section>
@@ -306,33 +312,6 @@ export default function InstitutionPage({
         />
       )}
 
-      {viewing && (
-        <div className="inst-overlay" onClick={() => setViewing(null)}>
-          <div
-            className="inst-dialog wide"
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Así se ve «${viewing.name}» en NEXAR`}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <h2>Así se ve en NEXAR</h2>
-            <InstitutionActivityCard activity={viewing} preview />
-            {viewing.details.description && (
-              <p className="inst-preview-description">{viewing.details.description}</p>
-            )}
-            <div className="inst-dialog-actions">
-              <button
-                type="button"
-                className="inst-primary-button"
-                autoFocus
-                onClick={() => setViewing(null)}
-              >
-                Cerrar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </main>
   )
 }
