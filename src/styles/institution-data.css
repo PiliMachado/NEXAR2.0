@@ -1,0 +1,360 @@
+/* Pantalla "Datos" de la institución. Mismos tokens que institution.css. */
+
+.inst-data-page section + section {
+  margin-top: 28px;
+}
+
+.inst-data-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.inst-stat {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 16px;
+  border: 1px solid #D2E8F5;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(38, 50, 56, 0.06);
+}
+
+.inst-stat.wide,
+.inst-stat:nth-child(3) {
+  grid-column: 1 / -1;
+}
+
+.inst-chart {
+  position: relative;
+}
+
+.inst-stat p {
+  margin: 0;
+}
+
+.inst-stat-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #0B4F7A;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.inst-stat-value {
+  color: #17679C;
+  font-family: "Inter:Bold", Inter, sans-serif;
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.inst-stat-name {
+  color: #263238;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.inst-stat-note {
+  color: #4D5A62;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.inst-data-card {
+  padding: 20px 16px;
+  border: 1px solid #D2E8F5;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(38, 50, 56, 0.06);
+}
+
+.inst-data-title {
+  margin: 0;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.inst-data-subtitle {
+  margin: 4px 0 16px;
+  color: #4D5A62;
+  font-size: 16px;
+}
+
+.inst-data-empty-text {
+  margin: 0;
+  padding: 24px 16px;
+  border-radius: 14px;
+  background: #F1F8FC;
+  color: #4D5A62;
+  font-size: 18px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* Gráfico de barras */
+.inst-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+}
+
+.inst-chart-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inst-chart-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+}
+
+.inst-chart-swatch.seats,
+.inst-chart-seats {
+  background: #17679C;
+}
+
+.inst-chart-swatch.inquiries,
+.inst-chart-inquiries {
+  background: #7FB6D9;
+}
+
+.inst-chart-plot {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 4px;
+  padding-top: 4px;
+  border-bottom: 2px solid #D2E8F5;
+}
+
+.inst-chart-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.inst-chart-bar-area {
+  height: 180px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.inst-chart-value {
+  min-height: 20px;
+  color: #0B4F7A;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.inst-chart-stack {
+  width: 100%;
+  max-width: 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+  border-radius: 6px 6px 0 0;
+}
+
+.inst-chart-stack > span {
+  min-height: 4px;
+  flex-basis: 0;
+}
+
+.inst-chart-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 0 2px;
+  color: #4D5A62;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.inst-chart-day strong {
+  color: #263238;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-weight: 600;
+}
+
+.inst-chart-col.today .inst-chart-day {
+  margin: 0 -2px;
+  border-radius: 0 0 8px 8px;
+  background: #E3F4FC;
+  color: #0B4F7A;
+}
+
+.inst-chart-caption {
+  margin: 10px 0 0;
+  color: #4D5A62;
+  font-size: 14px;
+}
+
+/* Demo */
+.inst-data-demo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1.5px dashed #B9D9EC;
+  border-radius: 18px;
+  background: #FAFCFE;
+}
+
+.inst-data-demo p {
+  margin: 0;
+  color: #4D5A62;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.inst-data-demo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.inst-data-demo-status:empty {
+  display: none;
+}
+
+/* Por actividad */
+.inst-data-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inst-data-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid #D2E8F5;
+  border-radius: 20px;
+  background: #fff;
+}
+
+.inst-data-row-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.inst-data-row-info h3 {
+  margin: 0;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.inst-data-origin {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  color: #4D5A62;
+  font-size: 16px;
+}
+
+.inst-data-row-action {
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .inst-data-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .inst-stat {
+    padding: 22px;
+  }
+
+  .inst-stat:nth-child(3) {
+    grid-column: auto;
+  }
+
+  .inst-data-card {
+    padding: 28px;
+  }
+
+  .inst-chart-plot {
+    gap: 10px;
+  }
+
+  .inst-chart-bar-area {
+    height: 220px;
+  }
+
+  .inst-data-demo {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+  }
+
+  .inst-data-demo > p:first-of-type {
+    flex: 1 1 360px;
+  }
+
+  .inst-data-demo-status {
+    flex-basis: 100%;
+  }
+
+  .inst-data-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 280px);
+    align-items: center;
+    gap: 16px 24px;
+    padding: 18px 20px;
+  }
+
+  .inst-data-row-action {
+    grid-column: 1 / -1;
+    width: auto;
+    justify-self: end;
+  }
+}
+
+@media (min-width: 1024px) {
+  .inst-data-summary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .inst-stat.wide {
+    grid-column: auto;
+  }
+
+  .inst-data-row {
+    grid-template-columns: minmax(0, 1fr) 300px auto;
+  }
+
+  .inst-data-row-action {
+    grid-column: auto;
+  }
+}
