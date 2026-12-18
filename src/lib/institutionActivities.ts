@@ -65,6 +65,9 @@ export type InstitutionActivityForm = {
   spotsMode: "limited" | "unlimited" | null
   spots: number
   image: string | null
+  /** Punto en el mapa, si se encontró la dirección escrita. */
+  lat?: number
+  lon?: number
   /** Crédito de la foto si se buscó en internet o se creó con IA. */
   imageCredit?: string
   description: string
@@ -569,5 +572,9 @@ export function institutionActivityExtra(id: string) {
     extraCategories: details.extraCategories,
     paymentPeriod: details.costType === "paid" ? details.paymentPeriod : undefined,
     photoCredit: details.imageCredit || undefined,
+    coordinates:
+      details.modality === "presencial" && details.lat != null && details.lon != null
+        ? ([details.lat, details.lon] as [number, number])
+        : undefined,
   }
 }

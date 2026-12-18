@@ -1,0 +1,68 @@
+/* Mapa real (Leaflet + OpenStreetMap) dentro del modal del mapa. */
+.nexar-leaflet {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #e3f4fc;
+  font-family: Inter, sans-serif;
+}
+
+.nexar-leaflet .leaflet-control-attribution {
+  font-size: 12px;
+}
+
+/* Marcador numerado: 44 px tocables, mismo estilo que el sitio. */
+.nexar-pin-icon {
+  background: transparent;
+  border: 0;
+}
+
+.nexar-pin {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 3px solid #fff;
+  border-radius: 999px;
+  background: #5bbdeb;
+  color: #263238;
+  box-shadow: 0 3px 9px rgba(38, 50, 56, 0.3);
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  transition: transform 150ms ease, background 150ms ease;
+}
+
+.nexar-pin.selected {
+  background: #17679c;
+  color: #fff;
+  transform: scale(1.15);
+  box-shadow: 0 0 0 8px rgba(91, 189, 235, 0.3), 0 5px 12px rgba(38, 50, 56, 0.28);
+}
+
+/* Varias actividades juntas: al tocar se acerca y se separan. */
+.nexar-cluster-icon {
+  background: transparent;
+  border: 0;
+}
+
+.nexar-cluster-icon span {
+  width: 124px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 3px solid #fff;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: #0b4f7a;
+  color: #fff;
+  box-shadow: 0 0 0 6px rgba(23, 103, 156, 0.25), 0 4px 10px rgba(38, 50, 56, 0.3);
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.leaflet-container :focus-visible {
+  outline: 3px solid #17679c;
+  outline-offset: 2px;
+}

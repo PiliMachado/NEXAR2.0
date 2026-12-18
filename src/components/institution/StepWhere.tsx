@@ -44,6 +44,8 @@ export default function StepWhere({
         result.neighborhood ? sameName(name, result.neighborhood) : false,
       )
       update({
+        lat: result.lat,
+        lon: result.lon,
         outside: false,
         outsideCity: null,
         neighborhood: known ?? result.neighborhood ?? form.neighborhood,
@@ -55,6 +57,8 @@ export default function StepWhere({
       (option) => option !== "Otra" && city && sameName(option, city),
     )
     update({
+      lat: result.lat,
+      lon: result.lon,
       outside: true,
       neighborhood: null,
       outsideCity: outsideCity ?? "Otra",
