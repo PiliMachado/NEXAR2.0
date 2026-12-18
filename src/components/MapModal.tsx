@@ -4,6 +4,9 @@ import "leaflet/dist/leaflet.css"
 import "leaflet.markercluster"
 import "leaflet.markercluster/dist/MarkerCluster.css"
 import { activityCoordinates } from "@/lib/placeCoordinates"
+import { getActivityNeighborhood } from "@/lib/activities"
+import { institutionActivityExtra } from "@/lib/institutionActivities"
+import { geocodeAddress, sameName } from "@/lib/geocode"
 import "@/styles/map.css"
 import useDialog from "@/lib/useDialog"
 import { type Activity, type MapView } from "@/types"
@@ -37,6 +40,61 @@ export default function MapModal({
         ),
     [view.activities],
   )
+  // --- Buscar por barrio o dirección --------------------------------------
+  const [barrio, setBarrio] = useState<string | null>(null)
+  const [searchText, setSearchText] = useState("")
+  const [searchState, setSearchState] = useState<
+    { status: "idle" | "searching" | "notfound" | "error" } | { status: "found"; label: string; point: [number, number] }
+  >({ status: "idle" })
+  const barrioOf = (activity: Activity) =>
+    institutionActivityExtra(activity.id)?.neighborhood ?? getActivityNeighborhood(activity)
+  const barrios = useMemo(() => {
+    const counts = new Map<string, number>()
+    located.forEach(({ activity }) => {
+      const name = barrioOf(activity)
+      counts.set(name, (counts.get(name) ?? 0) + 1)
+    })
+    return [...counts.entries()].sort((a, b) => b[1] - a[1])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [located])
+  const visible = useMemo(
+    () => (barrio ? located.filter(({ activity }) => barrioOf(activity) === barrio) : located),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [located, barrio],
+  )
+  const listed = barrio
+    ? visible.map(({ activity, index }) => ({ activity, index }))
+    : view.activities.map((activity, index) => ({ activity, index }))
+
+  function chooseBarrio(name: string | null) {
+    setBarrio(name)
+    setSearchState({ status: "idle" })
+    const first = name ? located.find(({ activity }) => barrioOf(activity) === name) : undefined
+    if (first) setSelectedId(first.activity.id)
+  }
+
+  async function search(text: string) {
+    const clean = text.trim()
+    if (!clean) return
+    const match = barrios.find(([name]) => sameName(name, clean) || sameName(name.slice(0, clean.length), clean))
+    if (match) {
+      chooseBarrio(match[0])
+      return
+    }
+    setSearchState({ status: "searching" })
+    try {
+      const result = await geocodeAddress(/montevideo/i.test(clean) ? clean : `${clean}, Montevideo`)
+      if (!result) {
+        setSearchState({ status: "notfound" })
+        return
+      }
+      setBarrio(null)
+      setSearchState({ status: "found", label: clean, point: [result.lat, result.lon] })
+    } catch {
+      setSearchState({ status: "error" })
+    }
+  }
+
   const mapElement = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
   const markersRef = useRef(new Map<string, L.Marker>())
@@ -72,7 +130,7 @@ export default function MapModal({
           iconSize: [124, 44],
         }),
     })
-    located.forEach(({ activity, index, point }) => {
+    visible.forEach(({ activity, index, point }) => {
       const marker = L.marker(point, {
         icon: L.divIcon({
           className: "nexar-pin-icon",
@@ -93,10 +151,10 @@ export default function MapModal({
     const padding = compact
       ? { paddingTopLeft: [24, 24] as L.PointTuple, paddingBottomRight: [64, 170] as L.PointTuple }
       : { padding: [48, 48] as L.PointTuple }
-    if (located.length > 1) {
-      map.fitBounds(L.latLngBounds(located.map((item) => item.point)), { ...padding, maxZoom: 15 })
-    } else if (located.length === 1) {
-      map.setView(located[0].point, 15)
+    if (visible.length > 1) {
+      map.fitBounds(L.latLngBounds(visible.map((item) => item.point)), { ...padding, maxZoom: 15 })
+    } else if (visible.length === 1) {
+      map.setView(visible[0].point, 15)
     } else {
       map.setView([-34.9011, -56.1645], 13)
     }
@@ -109,7 +167,27 @@ export default function MapModal({
       map.remove()
       mapRef.current = null
     }
-  }, [located])
+  }, [visible])
+
+  // Punto buscado por dirección: el mapa va hasta ahí y lo marca.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || searchState.status !== "found") return
+    const pin = L.marker(searchState.point, {
+      icon: L.divIcon({
+        className: "nexar-pin-icon",
+        html: '<span class="nexar-search-pin" aria-hidden="true">📍</span>',
+        iconSize: [44, 44],
+        iconAnchor: [22, 40],
+      }),
+      title: `Buscaste: ${searchState.label}`,
+      zIndexOffset: 1000,
+    }).addTo(map)
+    map.flyTo(searchState.point, 16, { duration: 0.8 })
+    return () => {
+      pin.remove()
+    }
+  }, [searchState])
 
   // Marca el elegido y lo muestra (abre el grupo si está agrupado).
   useEffect(() => {
@@ -136,8 +214,9 @@ export default function MapModal({
               <span className="map-eyebrow">MAPA DE ACTIVIDADES</span>
               <h2>{view.title}</h2>
               <p>
-                {located.length}{" "}
-                {located.length === 1 ? "actividad con ubicación" : "actividades con ubicación"}
+                {visible.length}{" "}
+                {visible.length === 1 ? "actividad con ubicación" : "actividades con ubicación"}
+                {barrio ? ` en ${barrio}` : ""}
               </p>
             </div>
             <button
@@ -149,11 +228,54 @@ export default function MapModal({
               ×
             </button>
           </div>
-          <div className="map-zone-pill">
-            <img src="/assets/e07eb.svg" alt="" />
-            {view.zone}
-            <span>✓</span>
-          </div>
+          <form
+            className="map-search"
+            role="search"
+            onSubmit={(event) => {
+              event.preventDefault()
+              void search(searchText)
+            }}
+          >
+            <label htmlFor="map-search-input" className="map-search-label">
+              Buscar por barrio o dirección
+            </label>
+            <div className="map-search-row">
+              <input
+                id="map-search-input"
+                value={searchText}
+                placeholder="Ej: Pocitos o Av. Italia 2500"
+                onChange={(event) => setSearchText(event.target.value)}
+              />
+              <button type="submit">Buscar</button>
+            </div>
+            <p className="map-search-status" aria-live="polite">
+              {searchState.status === "searching" && "Buscando en el mapa…"}
+              {searchState.status === "notfound" && "No encontramos ese lugar. Probá con calle y número."}
+              {searchState.status === "error" && "No pudimos buscar ahora. Elegí un barrio abajo."}
+              {searchState.status === "found" && `📍 Te mostramos: ${searchState.label}`}
+            </p>
+            <div className="map-barrio-chips" aria-label="Barrios con actividades">
+              <button
+                type="button"
+                className={barrio === null ? "map-barrio active" : "map-barrio"}
+                aria-pressed={barrio === null}
+                onClick={() => chooseBarrio(null)}
+              >
+                {view.zone}
+              </button>
+              {barrios.map(([name, count]) => (
+                <button
+                  key={name}
+                  type="button"
+                  className={barrio === name ? "map-barrio active" : "map-barrio"}
+                  aria-pressed={barrio === name}
+                  onClick={() => chooseBarrio(barrio === name ? null : name)}
+                >
+                  {name} <span>{count}</span>
+                </button>
+              ))}
+            </div>
+          </form>
           {view.activities.length > 1 && (
             <button
               type="button"
@@ -166,7 +288,7 @@ export default function MapModal({
             </button>
           )}
           <div className="map-result-list">
-            {view.activities.map((activity, index) => (
+            {listed.map(({ activity, index }) => (
               <button
                 key={activity.id}
                 className={activity.id === selected?.id ? "map-result active" : "map-result"}
