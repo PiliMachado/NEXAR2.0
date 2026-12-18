@@ -1,4 +1,4 @@
-import { catalogCost } from "@/catalog"
+import { catalogActivities, catalogCost, type CatalogActivity } from "@/catalog"
 
 // El costo sale siempre del catálogo (catalog.ts) para no duplicarlo.
 const costOf = (catalogId: string) => catalogCost(catalogId) ?? "A confirmar"
@@ -54,3 +54,48 @@ export const homeActivities = [
     image: "/assets/b9558.png",
   },
 ]
+
+export type HomeCarouselActivity = (typeof homeActivities)[number] & {
+  institution?: string
+}
+
+/**
+ * Actividades para el carrusel del inicio: las 4 destacadas, una por cada
+ * categoría que falte y las que cargaron las instituciones (hasta 14).
+ */
+export function homeCarouselActivities(): HomeCarouselActivity[] {
+  const list: HomeCarouselActivity[] = homeActivities.map((activity) => ({
+    ...activity,
+  }))
+  const used = new Set(list.map((activity) => `${activity.name}|${activity.place}`))
+  const usedCategories = new Set(list.map((activity) => activity.category))
+  const add = (activity: CatalogActivity) => {
+    const key = `${activity.name}|${activity.place}`
+    if (used.has(key) || list.length >= 14) return
+    used.add(key)
+    usedCategories.add(activity.category)
+    list.push({
+      id: activity.id,
+      category: activity.category,
+      name: activity.name,
+      place: activity.place,
+      schedule: activity.schedule,
+      cost: activity.cost,
+      image: activity.image,
+      institution: activity.institution,
+    })
+  }
+  // Las recién cargadas por instituciones primero (están al final del catálogo).
+  catalogActivities
+    .filter((activity) => activity.id.startsWith("inst-"))
+    .reverse()
+    .forEach(add)
+  for (const activity of catalogActivities) {
+    if (!usedCategories.has(activity.category)) add(activity)
+  }
+  for (const activity of catalogActivities) {
+    if (list.length >= 10) break
+    add(activity)
+  }
+  return list
+}

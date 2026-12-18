@@ -1,7 +1,7 @@
-import { useState } from "react"
-import HomeActivityCard from "@/components/HomeActivityCard"
+import { useMemo, useState } from "react"
 import ListingActivityCard from "@/components/ListingActivityCard"
-import { homeActivities, homeCategories } from "@/data/home"
+import { homeCarouselActivities, homeCategories } from "@/data/home"
+import HomeCarousel from "@/components/HomeCarousel"
 import { type Activity } from "@/types"
 import "@/styles/search.css"
 
@@ -32,6 +32,8 @@ export default function HomePage({
   onEditPreferences?: () => void
 }) {
   const [query, setQuery] = useState("")
+  // Incluye las actividades que cargaron las instituciones.
+  const carouselActivities = useMemo(() => homeCarouselActivities(), [])
 
   return (
     <main className="home-page">
@@ -126,15 +128,10 @@ export default function HomePage({
           </div>
           <button onClick={() => onViewAll()}>Ver todas las actividades →</button>
         </div>
-        <div className="home-cards">
-          {homeActivities.map((activity) => (
-            <HomeActivityCard
-              key={activity.id}
-              activity={activity}
-              onOpen={() => onOpen(activity.name, activity.place)}
-            />
-          ))}
-        </div>
+        <HomeCarousel
+          activities={carouselActivities}
+          onOpen={(activity) => onOpen(activity.name, activity.place)}
+        />
       </section>
     </main>
   )

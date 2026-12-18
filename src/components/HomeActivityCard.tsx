@@ -1,12 +1,12 @@
 import CapacityBadge from "@/components/CapacityBadge"
-import { homeActivities } from "@/data/home"
+import { type HomeCarouselActivity } from "@/data/home"
 import { findActivityByName } from "@/lib/activityRoutes"
 
 export default function HomeActivityCard({
   activity,
   onOpen,
 }: {
-  activity: typeof homeActivities[number]
+  activity: HomeCarouselActivity
   onOpen: () => void
 }) {
   // Se cuentan los lugares de la actividad real que abre la tarjeta.
@@ -44,7 +44,9 @@ export default function HomeActivityCard({
         {activity.schedule}
       </p>
       <div className="home-card-footer">
-        <span>✓ UNI 3 · Verificada</span>
+        <span>
+          ✓ {(activity.institution ?? "UNI 3").replace(" · Verificada", "")} · Verificada
+        </span>
         <button
           onClick={(event) => {
             event.stopPropagation()
