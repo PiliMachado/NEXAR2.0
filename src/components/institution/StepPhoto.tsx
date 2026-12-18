@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react"
 import { catalogActivities } from "@/catalog"
 import DescriptionAssistant from "@/components/institution/DescriptionAssistant"
 import Field from "@/components/institution/Field"
+import PhotoFinder from "@/components/institution/PhotoFinder"
 import { descriptionStarters, galleryPhotos } from "@/components/institution/photoGallery"
 import { type FormUpdater, type StepErrors } from "@/components/institution/wizardSteps"
 import { DESCRIPTION_MAX, type InstitutionActivityForm } from "@/lib/institutionActivities"
@@ -51,6 +52,7 @@ export default function StepPhoto({
   const [uploadMessage, setUploadMessage] = useState<{ tone: "info" | "error"; text: string } | null>(null)
   const [loading, setLoading] = useState(false)
   const [showAll, setShowAll] = useState(false)
+  const [finder, setFinder] = useState<"search" | "create" | null>(null)
 
   const principal = form.categories[0]
   const photos = useMemo(() => {
@@ -84,7 +86,7 @@ export default function StepPhoto({
     setLoading(true)
     try {
       const image = await readAndResize(file)
-      update({ image })
+      update({ image, imageCredit: undefined })
       setUploadMessage(
         sizeMb > HEAVY_FILE_MB
           ? {
@@ -109,7 +111,7 @@ export default function StepPhoto({
         className={selected ? "inst-photo selected" : "inst-photo"}
         aria-pressed={selected}
         aria-label={photo.alt}
-        onClick={() => update({ image: photo.src })}
+        onClick={() => update({ image: photo.src, imageCredit: undefined })}
       >
         <img src={photo.src} alt="" loading="lazy" />
         {selected && (
@@ -138,15 +140,40 @@ export default function StepPhoto({
               event.target.value = ""
             }}
           />
-          <button
-            type="button"
-            className="inst-secondary-button"
-            onClick={() => fileInput.current?.click()}
-            disabled={loading}
-          >
-            <span aria-hidden="true">↑</span>
-            {loading ? "Cargando foto…" : "Subir una foto propia"}
-          </button>
+          <div className="inst-photo-sources">
+            <button
+              type="button"
+              className="inst-secondary-button"
+              onClick={() => fileInput.current?.click()}
+              disabled={loading}
+            >
+              <span aria-hidden="true">↑</span>
+              {loading ? "Cargando foto…" : "Subir una foto propia"}
+            </button>
+            <button
+              type="button"
+              className={finder === "search" ? "inst-secondary-button active" : "inst-secondary-button"}
+              aria-pressed={finder === "search"}
+              onClick={() => setFinder(finder === "search" ? null : "search")}
+            >
+              <span aria-hidden="true">⌕</span> Buscar una foto
+            </button>
+            <button
+              type="button"
+              className={finder === "create" ? "inst-secondary-button active" : "inst-secondary-button"}
+              aria-pressed={finder === "create"}
+              onClick={() => setFinder(finder === "create" ? null : "create")}
+            >
+              <span aria-hidden="true">✨</span> Crear con IA
+            </button>
+          </div>
+          {finder && <PhotoFinder mode={finder} form={form} update={update} />}
+          {form.image && form.imageCredit && (
+            <div className="inst-uploaded">
+              <img src={form.image} alt="Foto elegida" referrerPolicy="no-referrer" />
+              <span>✓ {form.imageCredit}</span>
+            </div>
+          )}
           {uploaded && (
             <div className="inst-uploaded">
               <img src={uploaded} alt="Tu foto subida" />

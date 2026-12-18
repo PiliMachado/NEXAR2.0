@@ -2088,3 +2088,71 @@ a.inst-secondary-button {
     padding: 0 12px;
   }
 }
+
+/* Paso de la foto: subir, buscar o crear con IA */
+.inst-photo-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.inst-secondary-button.active {
+  background: #e3f4fc;
+  box-shadow: inset 0 0 0 1.5px #17679c;
+}
+
+.inst-photo-finder {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 20px;
+  border: 1px solid #d2e8f5;
+  border-radius: 18px;
+  background: #f7fbfe;
+}
+
+.inst-photo-search-row {
+  display: flex;
+  gap: 12px;
+}
+
+.inst-photo-search-row .inst-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.inst-photo-finder > .inst-primary-button {
+  justify-self: start;
+}
+
+.inst-photo-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  color: #17679c;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  background: repeating-linear-gradient(-45deg, #eef7fc 0 12px, #e3f4fc 12px 24px);
+}
+
+@media (max-width: 767px) {
+  .inst-photo-sources > .inst-secondary-button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .inst-photo-finder {
+    padding: 16px;
+  }
+
+  .inst-photo-search-row {
+    flex-direction: column;
+  }
+
+  .inst-photo-finder > .inst-primary-button {
+    justify-self: stretch;
+  }
+}

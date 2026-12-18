@@ -223,3 +223,10 @@
     bottom: auto;
   }
 }
+
+/* Crédito de la foto (buscada en internet o creada con IA). */
+.detail-photo-credit {
+  margin: -8px 0 8px;
+  color: #5c666e;
+  font-size: 14px;
+}

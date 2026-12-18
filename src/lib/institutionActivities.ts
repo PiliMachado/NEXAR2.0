@@ -65,6 +65,8 @@ export type InstitutionActivityForm = {
   spotsMode: "limited" | "unlimited" | null
   spots: number
   image: string | null
+  /** Crédito de la foto si se buscó en internet o se creó con IA. */
+  imageCredit?: string
   description: string
   /** Lo que la institución contó (audio transcripto o palabras sueltas) para redactar. */
   descriptionNotes: string
@@ -566,5 +568,6 @@ export function institutionActivityExtra(id: string) {
     spots: details.spotsMode === "limited" ? details.spots : null,
     extraCategories: details.extraCategories,
     paymentPeriod: details.costType === "paid" ? details.paymentPeriod : undefined,
+    photoCredit: details.imageCredit || undefined,
   }
 }

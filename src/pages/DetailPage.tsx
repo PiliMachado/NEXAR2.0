@@ -154,7 +154,13 @@ export default function DetailPage({
             className="detail-hero"
             src={detail.activity.image}
             alt={detail.activity.name}
+            referrerPolicy="no-referrer"
           />
+          {institutionActivityExtra(detail.activity.id)?.photoCredit && (
+            <p className="detail-photo-credit">
+              {institutionActivityExtra(detail.activity.id)?.photoCredit}
+            </p>
+          )}
           <div className="detail-intro">
             <span>{detail.activity.category}</span>
             <h1>{detail.activity.name}</h1>
