@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import Chip from "@/components/institution/Chip"
-import { geocodeAddress, osmEmbedUrl, sameName, type GeocodeResult } from "@/lib/geocode"
+import { geocodeAddress, reverseGeocode, sameName, type GeocodeResult } from "@/lib/geocode"
+import AddressMap from "@/components/institution/AddressMap"
 import Field from "@/components/institution/Field"
 import { type FormUpdater, type StepErrors } from "@/components/institution/wizardSteps"
 import { montevideoNeighborhoods } from "@/lib/activities"
@@ -83,6 +84,20 @@ export default function StepWhere({
       if (signal?.aborted) return
       lastQuery.current = ""
       setLookup({ status: "error" })
+    }
+  }
+
+  // Cuando mueven el pin o tocan el mapa: guardamos el punto y buscamos el barrio.
+  async function pickPoint(lat: number, lon: number) {
+    update({ lat, lon })
+    try {
+      const result = await reverseGeocode(lat, lon)
+      if (!result) return
+      const placed = { ...result, lat, lon }
+      setLookup({ status: "found", result: placed })
+      applyLocation(placed)
+    } catch {
+      // Sin conexión al buscador: queda el punto y el barrio se elige a mano.
     }
   }
 
@@ -193,19 +208,25 @@ export default function StepWhere({
                   {lookup.status === "idle" &&
                     "Escribí la dirección con número de puerta y la buscamos en el mapa."}
                   {lookup.status === "searching" && "Buscando la dirección en el mapa…"}
+                  {lookup.status === "found" &&
+                    "¿Es acá? Si no, arrastrá el pin 📍 o tocá el lugar correcto en el mapa."}
                   {lookup.status === "notfound" &&
-                    "No encontramos esa dirección. Probá con calle y número, o elegí el barrio abajo."}
+                    "No encontramos la dirección exacta. Tocá en el mapa dónde queda la sede."}
                   {lookup.status === "error" &&
-                    "No pudimos buscar en el mapa ahora. Elegí el barrio abajo."}
+                    "No pudimos buscar la dirección. Tocá en el mapa dónde queda la sede."}
                 </p>
-                {lookup.status === "found" && lookup.result && (
-                  <div className="inst-map">
-                    <iframe
-                      title={`Mapa de ${address}`}
-                      src={osmEmbedUrl(lookup.result.lat, lookup.result.lon)}
-                      loading="lazy"
-                    />
-                  </div>
+                {address.length >= 6 && lookup.status !== "idle" && (
+                  <AddressMap
+                    label={`Mapa para confirmar la dirección ${address}`}
+                    point={
+                      form.lat != null && form.lon != null
+                        ? [form.lat, form.lon]
+                        : lookup.status === "found" && lookup.result
+                          ? [lookup.result.lat, lookup.result.lon]
+                          : null
+                    }
+                    onPick={(lat, lon) => void pickPoint(lat, lon)}
+                  />
                 )}
               </>
             )}

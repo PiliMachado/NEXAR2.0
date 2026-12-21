@@ -1,5 +1,5 @@
 import { catalogActivities } from "@/catalog"
-import { nonMontevideoPlaces, placeNeighborhoods } from "@/lib/activities"
+import { montevideoNeighborhoods, nonMontevideoPlaces, placeNeighborhoods } from "@/lib/activities"
 import {
   institutionActivityExtra,
   institutionCatalogActivities,
@@ -27,6 +27,14 @@ export function syncInstitutionCatalog() {
     // Barrio real para filtros y mapa.
     if (extra.neighborhood && !placeNeighborhoods[activity.place]) {
       placeNeighborhoods[activity.place] = extra.neighborhood
+    }
+    // Barrio nuevo (p. ej. Malvín): se suma a los filtros de barrios.
+    if (
+      extra.isMontevideo &&
+      extra.neighborhood &&
+      !montevideoNeighborhoods.includes(extra.neighborhood)
+    ) {
+      montevideoNeighborhoods.push(extra.neighborhood)
     }
     // Sedes fuera de Montevideo (o virtuales) no cuentan como Montevideo.
     if (!extra.isMontevideo && !nonMontevideoPlaces.includes(activity.place)) {

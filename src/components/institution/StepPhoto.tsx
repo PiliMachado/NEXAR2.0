@@ -164,7 +164,7 @@ export default function StepPhoto({
               aria-pressed={finder === "create"}
               onClick={() => setFinder(finder === "create" ? null : "create")}
             >
-              <span aria-hidden="true">✨</span> Crear con IA
+              <span aria-hidden="true">✨</span> Crear foto con IA
             </button>
           </div>
           {finder && <PhotoFinder mode={finder} form={form} update={update} />}
