@@ -76,6 +76,8 @@ export type RegistrationData = {
   /** Institución */
   institutionName?: string
   nexarUser?: string
+  /** Persona mayor y moderador: contraseña elegida (para volver a ingresar). */
+  password?: string
   /** true si la institución ingresó con usuario y contraseña (no la creó recién). */
   isLogin?: boolean
 }

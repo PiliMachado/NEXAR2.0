@@ -206,6 +206,7 @@ export function saveAccount(account: StoredAccount | null) {
     return
   }
   writeJson(ACCOUNT_KEY, account)
+  updateRegisteredPerson(account)
 }
 
 const activityKeys: (keyof Activity)[] = [
@@ -388,4 +389,77 @@ export function changeInstitutionPassword(
   list[index] = { ...list[index], password: nextPassword }
   saveInstitutions(list)
   return true
+}
+
+/* ---------------- Personas mayores y moderadores registrados ---------------- */
+
+/**
+ * Cuentas de persona mayor y moderador para poder volver a "Ingresar".
+ * Prototipo: se guarda en este navegador, con la contraseña en texto plano.
+ */
+const PEOPLE_KEY = "nexar:usuarios"
+
+type RegisteredPerson = {
+  email: string
+  password: string
+  account: StoredAccount
+  saved?: Activity[]
+  savedBySenior?: Record<string, unknown>
+  interests?: string[]
+}
+
+function loadPeople(): RegisteredPerson[] {
+  const data = readJson(PEOPLE_KEY)
+  return Array.isArray(data)
+    ? data.filter(
+        (item): item is RegisteredPerson =>
+          Boolean(item) && isString(item.email) && isString(item.password) && Boolean(item.account),
+      )
+    : []
+}
+
+const sameEmail = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+
+export function personEmailTaken(email: string) {
+  return loadPeople().some((person) => sameEmail(person.email, email))
+}
+
+export function registerPerson(account: StoredAccount, password: string) {
+  const people = loadPeople().filter((person) => !sameEmail(person.email, account.email))
+  people.push({ email: account.email, password, account })
+  writeJson(PEOPLE_KEY, people)
+}
+
+/** Mantiene al día los datos de la cuenta registrada (preferencias, personas…). */
+export function updateRegisteredPerson(account: StoredAccount) {
+  if (account.type === "institution") return
+  const people = loadPeople()
+  const person = people.find((item) => sameEmail(item.email, account.email))
+  if (!person) return
+  person.account = account
+  writeJson(PEOPLE_KEY, people)
+}
+
+/** Al cerrar sesión, se guardan sus guardadas e intereses para cuando vuelva a ingresar. */
+export function stashPersonSession(account: StoredAccount) {
+  const people = loadPeople()
+  const person = people.find((item) => sameEmail(item.email, account.email))
+  if (!person) return
+  person.account = account
+  person.saved = loadSaved()
+  person.savedBySenior = loadSavedMap()
+  person.interests = loadInterests()
+  writeJson(PEOPLE_KEY, people)
+}
+
+/** Ingresar con correo y contraseña: devuelve la cuenta y restaura sus guardadas. */
+export function loginPerson(email: string, password: string): StoredAccount | null {
+  const person = loadPeople().find(
+    (item) => sameEmail(item.email, email) && item.password === password,
+  )
+  if (!person) return null
+  saveSaved(cleanActivities(person.saved ?? []))
+  writeJson(SAVED_BY_SENIOR_KEY, person.savedBySenior ?? {})
+  saveInterests(person.interests ?? [])
+  return { ...person.account, active: true }
 }

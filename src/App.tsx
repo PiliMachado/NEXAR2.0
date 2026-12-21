@@ -52,6 +52,8 @@ import {
   saveInterests,
   saveSaved,
   saveSavedFor,
+  registerPerson,
+  stashPersonSession,
   type StoredAccount,
 } from "@/lib/storage"
 import AboutPage from "@/pages/AboutPage"
@@ -342,6 +344,7 @@ export default function App() {
 
   function completeRegistration(data: RegistrationData) {
     const nextAccount = accountFromRegistration(data)
+    if (data.type !== "institution" && data.password) registerPerson(nextAccount, data.password)
     setAccount(nextAccount)
     // Los intereses de la persona mayor van donde los lee el perfil.
     saveInterests(data.type === "senior" ? (data.interests ?? []) : [])
@@ -377,6 +380,26 @@ export default function App() {
           : person
             ? `¡Listo! Ya podés anotar a ${firstName(person.name)}.`
             : "¡Listo, tu cuenta está creada!",
+    })
+  }
+
+  /** Persona mayor o moderador que vuelve a ingresar con correo y contraseña. */
+  function loginPersonAccount(nextAccount: StoredAccount) {
+    const person = activeSenior(nextAccount)
+    setAccount(nextAccount)
+    setSaved(person ? loadSavedFor(person.id) : loadSaved())
+    accountActiveRef.current = true
+    setShowRegistration(false)
+    const activity = pendingActivity
+    setPendingActivity(null)
+    if (activity) {
+      const detail = buildDetail(activity)
+      continueActivityFlow(detail, nextAccount)
+    }
+    showToastMessage({
+      message: person
+        ? `¡Hola, ${firstName(nextAccount.name)}! Estás acompañando a ${firstName(person.name)}.`
+        : `¡Hola, ${firstName(nextAccount.name)}! Ingresaste a tu cuenta.`,
     })
   }
 
@@ -708,6 +731,7 @@ export default function App() {
           account={account}
           onCreateAccount={openRegistration}
           onLogout={() => {
+            if (account) stashPersonSession(account)
             clearSavedBySenior()
             setAccount(null)
             setSaved([])
@@ -751,6 +775,7 @@ export default function App() {
             setPendingActivity(null)
           }}
           onRegister={completeRegistration}
+          onLogin={loginPersonAccount}
         />
       )}
       {showConsultation && (

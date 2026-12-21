@@ -27,6 +27,8 @@ import {
   normalizeNexarUser,
   registerInstitution,
   type RegisteredInstitution,
+  loginPerson,
+  type StoredAccount,
 } from "@/lib/storage"
 import useDialog from "@/lib/useDialog"
 import { type RegistrationData } from "@/types"
@@ -41,11 +43,14 @@ type TextField =
   | "institutionName"
   | "nexarUser"
   | "loginPassword"
+  | "loginEmail"
 type ChipField = "interests" | "relationship"
 type FieldName = TextField | ChipField
 type FieldErrors = Partial<Record<FieldName, string>>
 /** Pasos de la institución: elegir, crear, ingresar o confirmación. */
 type InstitutionStep = "choose" | "create" | "login" | "done"
+/** Persona mayor y moderador: elegir, crear la cuenta o ingresar. */
+type PersonalStep = "choose" | "create" | "login"
 /** Pasos del moderador: 1 tus datos, 2 la persona, 3 qué le gusta, 4 contraseña, 5 listo. */
 type ModeratorStep = 1 | 2 | 3 | 4 | 5
 const MODERATOR_STEPS = 4
@@ -145,11 +150,14 @@ const intros: Record<AccountType, string> = {
 export default function RegistrationModal({
   onClose,
   onRegister,
+  onLogin,
   activityName,
   activityKind,
 }: {
   onClose: () => void
   onRegister: (data: RegistrationData) => void
+  /** Persona mayor o moderador que ya tenía cuenta. */
+  onLogin?: (account: StoredAccount) => void
   activityName?: string
   /** Acción que se retoma al terminar (para el texto del botón final). */
   activityKind?: PendingActivityKind
@@ -166,7 +174,9 @@ export default function RegistrationModal({
     institutionName: "",
     nexarUser: "",
     loginPassword: "",
+    loginEmail: "",
   })
+  const [personalStep, setPersonalStep] = useState<PersonalStep>("choose")
   const [chips, setChips] = useState<Record<ChipField, string[]>>({
     interests: [],
     relationship: [],
@@ -266,6 +276,7 @@ export default function RegistrationModal({
       email: values.email.trim(),
       relationship: chips.relationship[0],
       senior: seniorFromDraft(seniorDraft),
+      password: values.password,
     })
   }
 
@@ -309,6 +320,7 @@ export default function RegistrationModal({
     setSeniorErrors({})
     setModStep(1)
     setLoginError("")
+    setPersonalStep("choose")
     if (next === "institution") setInstitutionStep("choose")
   }
 
@@ -399,6 +411,7 @@ export default function RegistrationModal({
     if (type === "senior") {
       onRegister({
         ...base,
+        password: values.password,
         interests: sortByOptions(chips.interests, categoryOptions),
       })
       return
@@ -456,7 +469,40 @@ export default function RegistrationModal({
     enterInstitution(institution, true)
   }
 
+  function goToPersonalStep(step: PersonalStep) {
+    setErrors({})
+    setLoginError("")
+    setPersonalStep(step)
+    window.setTimeout(() => {
+      const target =
+        step === "login" ? "registration-loginEmail" : step === "create" ? "registration-fullName" : "personal-step-choose"
+      document.getElementById(target)?.focus()
+    }, 0)
+  }
+
+  function submitPersonalLogin() {
+    const nextErrors: FieldErrors = {}
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(values.loginEmail.trim())) {
+      nextErrors.loginEmail = "Escribí el correo con el que creaste tu cuenta."
+    }
+    if (!values.loginPassword) nextErrors.loginPassword = "Escribí tu contraseña."
+    setErrors(nextErrors)
+    const first = (["loginEmail", "loginPassword"] as const).find((name) => nextErrors[name])
+    if (first) {
+      document.getElementById(`registration-${first}`)?.focus()
+      return
+    }
+    const account = loginPerson(values.loginEmail, values.loginPassword)
+    if (!account || account.type === "institution") {
+      setLoginError("El correo o la contraseña no coinciden. Revisalos e intentá de nuevo.")
+      document.getElementById("registration-loginPassword")?.focus()
+      return
+    }
+    onLogin?.(account)
+  }
+
   const isInstitution = type === "institution"
+  const personalChoosing = !isInstitution && personalStep !== "create"
   const institutionDone = isInstitution && institutionStep === "done"
   const isModerator = type === "moderator"
   const moderatorDone = isModerator && modStep === 5
@@ -487,7 +533,11 @@ export default function RegistrationModal({
         noValidate
         onSubmit={(event) => {
           event.preventDefault()
-          if (isModerator) {
+          if (!isInstitution && personalStep === "login") {
+            submitPersonalLogin()
+          } else if (!isInstitution && personalStep === "choose") {
+            return
+          } else if (isModerator) {
             moderatorNext()
           } else if (!isInstitution) {
             submit()
@@ -520,11 +570,13 @@ export default function RegistrationModal({
                   ? "¡Listo! Te enviamos un mail"
                   : moderatorDone
                     ? `¡Listo! Ya podés anotar a ${seniorLabel} en actividades`
-                    : titles[type]}
+                    : !isInstitution && personalStep === "login"
+                      ? "Ingresá a tu cuenta"
+                      : titles[type]}
               </h2>
             </div>
           </div>
-          {activityName && isModerator && !moderatorDone && (
+          {activityName && isModerator && !moderatorDone && !personalChoosing && (
             <p className="registration-intro registration-activity">
               Te estás registrando para anotar a{" "}
               <strong>{seniorFirst || "la persona que acompañás"}</strong> en:{" "}
@@ -546,7 +598,7 @@ export default function RegistrationModal({
           )}
 
 
-          {!isInstitution && !(isModerator && modStep > 1) && (
+          {!isInstitution && !personalChoosing && !(isModerator && modStep > 1) && (
             <p className="registration-intro">
               {type === "senior" && !activityName
                 ? "Creá tu cuenta para guardar actividades y anotarte. Te pedimos estos datos:"
@@ -554,7 +606,7 @@ export default function RegistrationModal({
             </p>
           )}
 
-          {type === "senior" && (
+          {type === "senior" && !personalChoosing && (
             <div className="registration-fields">
               {field("fullName", "Nombre y apellido", {
                 autoComplete: "name",
@@ -582,7 +634,7 @@ export default function RegistrationModal({
             </div>
           )}
 
-          {isModerator && !moderatorDone && (
+          {isModerator && !personalChoosing && !moderatorDone && (
             <>
               <StepProgress
                 step={modStep}
@@ -599,7 +651,7 @@ export default function RegistrationModal({
             </>
           )}
 
-          {isModerator && modStep === 1 && (
+          {isModerator && !personalChoosing && modStep === 1 && (
             <div className="registration-fields">
               {field("fullName", "Tu nombre y apellido", {
                 autoComplete: "name",
@@ -627,7 +679,7 @@ export default function RegistrationModal({
             </div>
           )}
 
-          {isModerator && modStep === 2 && (
+          {isModerator && !personalChoosing && modStep === 2 && (
             <SeniorPersonFields
               idPrefix="registration"
               draft={seniorDraft}
@@ -636,7 +688,7 @@ export default function RegistrationModal({
             />
           )}
 
-          {isModerator && modStep === 3 && (
+          {isModerator && !personalChoosing && modStep === 3 && (
             <SeniorLikesFields
               idPrefix="registration"
               draft={seniorDraft}
@@ -644,7 +696,7 @@ export default function RegistrationModal({
             />
           )}
 
-          {isModerator && modStep === 4 && (
+          {isModerator && !personalChoosing && modStep === 4 && (
             <div className="registration-fields">
               <p className="account-notice account-notice-plain">
                 Con tu correo y esta contraseña vas a poder entrar a tu cuenta.
@@ -672,6 +724,69 @@ export default function RegistrationModal({
                 </li>
                 <li>Si acompañás a más personas, las podés agregar desde tu perfil.</li>
               </ul>
+            </div>
+          )}
+
+          {!isInstitution && personalStep === "choose" && (
+            <div className="account-type-picker">
+              <p className="account-type-question" id="personal-step-choose" tabIndex={-1}>
+                ¿Ya tenés cuenta?
+              </p>
+              <div className="account-type-options account-access-options">
+                <button
+                  type="button"
+                  className="account-type-option"
+                  onClick={() => goToPersonalStep("login")}
+                >
+                  <span className="account-type-text">
+                    <strong>Ingresar</strong>
+                    <span>Ya tengo cuenta: entro con mi correo y contraseña.</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="account-type-option"
+                  onClick={() => goToPersonalStep("create")}
+                >
+                  <span className="account-type-text">
+                    <strong>{isModerator ? "Crear cuenta de moderador" : "Crear mi cuenta"}</strong>
+                    <span>
+                      {isModerator
+                        ? "Para anotar a la persona que acompañás."
+                        : "Es gratis y lleva un minuto."}
+                    </span>
+                  </span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {!isInstitution && personalStep === "login" && (
+            <div className="registration-fields">
+              <button
+                type="button"
+                className="account-step-back"
+                onClick={() => goToPersonalStep("choose")}
+              >
+                ← Volver
+              </button>
+              {field("loginEmail", "Correo electrónico", {
+                type: "email",
+                autoComplete: "email",
+                placeholder: "nombre@correo.com",
+              })}
+              {field("loginPassword", "Contraseña", {
+                type: "password",
+                autoComplete: "current-password",
+              })}
+              {loginError && (
+                <p className="registration-error" role="alert">
+                  {loginError}
+                </p>
+              )}
+              <p className="account-notice account-notice-plain">
+                ¿No te acordás de la contraseña? En la versión final te la mandamos por mail.
+              </p>
             </div>
           )}
 
@@ -800,7 +915,7 @@ export default function RegistrationModal({
           )}
         </div>
         <div className="account-registration-footer">
-          {isModerator && (
+          {isModerator && !personalChoosing && (
             <div className="account-step-nav">
               {modStep > 1 && modStep < 5 && (
                 <button
@@ -824,9 +939,13 @@ export default function RegistrationModal({
               </button>
             </div>
           )}
-          {!isModerator && !(isInstitution && institutionStep === "choose") && (
+          {!(isModerator && !personalChoosing) &&
+            !(isInstitution && institutionStep === "choose") &&
+            !(!isInstitution && personalStep === "choose") && (
             <button type="submit" className="registration-submit">
-              {!isInstitution
+              {!isInstitution && personalStep === "login"
+                ? "Ingresar"
+                : !isInstitution
                 ? "Confirmar y crear cuenta"
                 : institutionStep === "create"
                   ? "Crear cuenta de institución"
