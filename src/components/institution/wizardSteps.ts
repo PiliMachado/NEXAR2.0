@@ -6,7 +6,7 @@ export const wizardSteps = [
   { key: "where", title: "Dónde", heading: "¿Dónde es?" },
   { key: "cost", title: "Costo y cupos", heading: "¿Cuánto cuesta y cuántos lugares hay?" },
   { key: "photo", title: "Foto y descripción", heading: "Elegí una foto y contá un poco más" },
-  { key: "review", title: "Revisar y publicar", heading: "Revisá y publicá" },
+  { key: "review", title: "Revisar y enviar", heading: "Revisá y enviá a Astur" },
 ] as const
 
 export type StepErrors = Record<string, string>
@@ -69,6 +69,9 @@ export function validateStep(step: number, form: InstitutionActivityForm): StepE
       }
     } else if (!form.platform) {
       errors.platform = "Elegí por dónde se conectan."
+    }
+    if (form.modality === "presencial" && (form.venuePhotos ?? []).length === 0) {
+      errors.venuePhotos = "Subí al menos una foto del lugar (la entrada o el salón)."
     }
   }
 

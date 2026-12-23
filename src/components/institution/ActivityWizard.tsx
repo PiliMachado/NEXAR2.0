@@ -8,6 +8,7 @@ import StepReview from "@/components/institution/StepReview"
 import StepWhat from "@/components/institution/StepWhat"
 import StepWhen from "@/components/institution/StepWhen"
 import StepWhere from "@/components/institution/StepWhere"
+import VenueMedia from "@/components/institution/VenueMedia"
 import { validateStep, wizardSteps, type StepErrors } from "@/components/institution/wizardSteps"
 import {
   buildCostText,
@@ -15,8 +16,10 @@ import {
   buildPlaceText,
   buildScheduleText,
   emptyInstitutionForm,
+  activityStatus,
   formToInstitutionActivity,
   institutionActivityToForm,
+  nextStatus,
   saveInstitutionActivity,
   type InstitutionActivity,
   type InstitutionActivityForm,
@@ -47,6 +50,8 @@ export default function ActivityWizard({
   const [confirmExit, setConfirmExit] = useState(false)
   const [saveError, setSaveError] = useState("")
   const [dirty, setDirty] = useState(false)
+  const [confirmReverify, setConfirmReverify] = useState(false)
+  const editingStatus = editing ? activityStatus(editing) : null
   const headingRef = useRef<HTMLHeadingElement>(null)
   const firstRender = useRef(true)
 
@@ -116,7 +121,7 @@ export default function ActivityWizard({
     goTo(target)
   }
 
-  function publish() {
+  function publish(confirmed = false) {
     for (let index = 0; index < REVIEW_STEP; index += 1) {
       const found = validateStep(index, form)
       if (Object.keys(found).length > 0) {
@@ -126,6 +131,12 @@ export default function ActivityWizard({
         return
       }
     }
+    // Editar datos importantes de una actividad aprobada la vuelve a verificación.
+    if (!confirmed && editingStatus === "approved" && nextStatus(editing, form) === "pending") {
+      setConfirmReverify(true)
+      return
+    }
+    setConfirmReverify(false)
     const activity = formToInstitutionActivity(form, institutionName, editing)
     if (!saveInstitutionActivity(activity)) {
       setSaveError(
@@ -204,7 +215,14 @@ export default function ActivityWizard({
           <div className="inst-step-body">
             {step === 0 && <StepWhat form={form} update={update} errors={errors} />}
             {step === 1 && <StepWhen form={form} update={update} errors={errors} />}
-            {step === 2 && <StepWhere form={form} update={update} errors={errors} venues={venues} />}
+            {step === 2 && (
+              <>
+                <StepWhere form={form} update={update} errors={errors} venues={venues} />
+                {form.modality === "presencial" && (
+                  <VenueMedia form={form} update={update} errors={errors} />
+                )}
+              </>
+            )}
             {step === 3 && <StepCost form={form} update={update} errors={errors} />}
             {step === 4 && <StepPhoto form={form} update={update} errors={errors} />}
             {isReview && <StepReview form={form} onEdit={editSection} />}
@@ -237,8 +255,12 @@ export default function ActivityWizard({
               <span />
             )}
             {isReview ? (
-              <button type="button" className="inst-primary-button big" onClick={publish}>
-                {editing ? "Guardar cambios" : "Publicar actividad"}
+              <button type="button" className="inst-primary-button big" onClick={() => publish()}>
+                {!editing
+                  ? "Enviar a Astur"
+                  : editingStatus === "approved"
+                    ? "Guardar cambios"
+                    : "Guardar y reenviar a Astur"}
               </button>
             ) : (
               <button type="button" className="inst-primary-button big" onClick={next}>
@@ -249,7 +271,9 @@ export default function ActivityWizard({
           </div>
           {isReview && (
             <p className="inst-help center">
-              Al publicar, la actividad aparece enseguida en el directorio de NEXAR.
+              {editingStatus === "approved"
+                ? "Si cambiás el nombre, la fecha, el lugar, la foto o el video, Astur la vuelve a verificar antes de mostrarla."
+                : "Antes de aparecer en NEXAR, el equipo de Astur revisa la actividad. Te avisamos cuando esté publicada."}
             </p>
           )}
         </div>
@@ -285,6 +309,17 @@ export default function ActivityWizard({
           </div>
         </aside>
       </div>
+
+      {confirmReverify && (
+        <ConfirmDialog
+          title="La actividad vuelve a verificación"
+          message="Cambiaste datos importantes (nombre, fecha, lugar, foto o video). Mientras Astur la revisa, la actividad no se ve en NEXAR. ¿Querés guardar igual?"
+          confirmLabel="Sí, guardar y enviar"
+          cancelLabel="Seguir editando"
+          onCancel={() => setConfirmReverify(false)}
+          onConfirm={() => publish(true)}
+        />
+      )}
 
       {confirmExit && (
         <ConfirmDialog

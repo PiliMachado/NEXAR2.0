@@ -1,4 +1,5 @@
 import { type ReactNode } from "react"
+import VenueVideo from "@/components/institution/VenueVideo"
 import {
   buildCostText,
   buildDateRangeText,
@@ -85,6 +86,31 @@ export default function StepReview({
           <Row label={form.outside ? "Ciudad" : "Barrio"}>
             {form.outside ? cityLabel(form) : form.neighborhood}
           </Row>
+        )}
+        {form.modality === "presencial" && (
+          <>
+            <Row label="Fotos del lugar">
+              {(form.venuePhotos ?? []).length > 0 ? (
+                <span className="inst-review-venue-photos">
+                  {(form.venuePhotos ?? []).map((photo, index) => (
+                    <img key={index} src={photo} alt={`Foto ${index + 1} del lugar`} />
+                  ))}
+                </span>
+              ) : (
+                <span className="inst-muted">Sin fotos</span>
+              )}
+            </Row>
+            <Row label="Video del lugar">
+              {form.venueVideoId ? (
+                <VenueVideo id={form.venueVideoId} label="Video del lugar" />
+              ) : (
+                <span className="inst-muted">Sin video (es opcional)</span>
+              )}
+            </Row>
+            <Row label="Quién lo ve">
+              <span className="inst-muted">Las fotos y el video del lugar los ve solo Astur.</span>
+            </Row>
+          </>
         )}
       </Section>
 

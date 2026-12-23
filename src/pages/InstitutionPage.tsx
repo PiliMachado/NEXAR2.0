@@ -1,19 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { type CatalogActivity } from "@/catalog"
 import ActivityWizard from "@/components/institution/ActivityWizard"
+import AttendanceDialog from "@/components/community/AttendanceDialog"
 import ConfirmDialog from "@/components/institution/ConfirmDialog"
-import InstitutionActivityStrip from "@/components/institution/InstitutionActivityStrip"
+import InstitutionActivityCard from "@/components/institution/InstitutionActivityCard"
+import InstitutionActivityStrip, { StatusTag } from "@/components/institution/InstitutionActivityStrip"
 import { goToPublicActivity } from "@/components/institution/institutionLinks"
 import PublicBackButton from "@/components/PublicBackButton"
 import { activityCapacity, onEnrollmentsChange } from "@/lib/enrollments"
 import {
+  activityStatus,
+  buildDateRangeText,
   deleteInstitutionActivity,
   institutionDisplayName,
   institutionVenues,
   loadInstitutionActivities,
   type ActivityKind,
+  toCatalogActivity,
   type InstitutionActivity,
 } from "@/lib/institutionActivities"
+import { deleteMedia } from "@/lib/verification"
 import "@/styles/institution.css"
 
 type InstitutionPageProps = {
@@ -62,7 +68,9 @@ export default function InstitutionPage({
   const [notice, setNotice] = useState<Notice | null>(null)
   /** Actividad recién publicada o editada: se resalta un momento. */
   const [highlightId, setHighlightId] = useState<string | null>(null)
-  const [highlightLabel, setHighlightLabel] = useState("Recién publicada")
+  const [highlightLabel, setHighlightLabel] = useState("Recién enviada")
+  const [previewing, setPreviewing] = useState<InstitutionActivity | null>(null)
+  const [attendanceFor, setAttendanceFor] = useState<InstitutionActivity | null>(null)
   const highlightRef = useRef<HTMLElement>(null)
   // Cambia cuando alguien se anota: vuelve a calcular los contadores.
   const [, setEnrollmentsVersion] = useState(0)
@@ -79,14 +87,18 @@ export default function InstitutionPage({
   }, [mode])
 
   useEffect(() => {
-    const bump = () => setEnrollmentsVersion((value) => value + 1)
+    const bump = () => {
+      setEnrollmentsVersion((value) => value + 1)
+      // Astur pudo aprobar o rechazar en otra pestaña.
+      setActivities(loadInstitutionActivities(institutionName))
+    }
     const stop = onEnrollmentsChange(bump)
     window.addEventListener("storage", bump)
     return () => {
       stop()
       window.removeEventListener("storage", bump)
     }
-  }, [])
+  }, [institutionName])
 
   useEffect(() => {
     if (!highlightId || mode !== "panel") return
@@ -102,6 +114,23 @@ export default function InstitutionPage({
     const result: Record<KindFilter, number> = { all: activities.length, course: 0, single: 0, ongoing: 0 }
     activities.forEach((activity) => {
       if (activity.details.kind) result[activity.details.kind] += 1
+    })
+    return result
+  }, [activities])
+
+  useEffect(() => {
+    if (!previewing) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPreviewing(null)
+    }
+    document.addEventListener("keydown", onKey)
+    return () => document.removeEventListener("keydown", onKey)
+  }, [previewing])
+
+  const statusCounts = useMemo(() => {
+    const result = { pending: 0, approved: 0, rejected: 0 }
+    activities.forEach((activity) => {
+      result[activityStatus(activity)] += 1
     })
     return result
   }, [activities])
@@ -136,11 +165,14 @@ export default function InstitutionPage({
             refresh()
             setFilter("all")
             setHighlightId(activity.id)
-            setHighlightLabel(wasEditing ? "Cambios guardados" : "Recién publicada")
+            const pending = activityStatus(activity) === "pending"
+            setHighlightLabel(wasEditing && !pending ? "Cambios guardados" : "Recién enviada")
             setNotice({
-              message: wasEditing
+              message: !pending
                 ? `Guardaste los cambios de «${activity.name}».`
-                : `¡Listo! Publicaste «${activity.name}». Ya aparece en el directorio de NEXAR.`,
+                : wasEditing
+                  ? `Guardaste los cambios de «${activity.name}» y la reenviamos a Astur para verificarla. Te avisamos cuando esté publicada.`
+                  : `¡Listo! Cargaste «${activity.name}». La enviamos a Astur para verificarla. Te avisamos cuando esté publicada.`,
               activity,
             })
             setMode("panel")
@@ -196,12 +228,36 @@ export default function InstitutionPage({
           <h1>Panel de {displayName}</h1>
           <p className="inst-panel-summary">
             {activities.length === 0
-              ? "Todavía no publicaste actividades."
-              : `Tenés ${activities.length} ${
-                  activities.length === 1 ? "actividad publicada" : "actividades publicadas"
+              ? "Todavía no cargaste actividades."
+              : `Tenés ${statusCounts.approved} ${
+                  statusCounts.approved === 1 ? "actividad publicada" : "actividades publicadas"
                 } en NEXAR.`}{" "}
-            Lo que cargás se publica al instante.
+            Antes de publicarse, Astur verifica cada actividad.
           </p>
+          {(statusCounts.pending > 0 || statusCounts.rejected > 0) && (
+            <div className="inst-status-summary">
+              {statusCounts.pending > 0 && (
+                <p>
+                  <StatusTag status="pending" />
+                  <span>
+                    {statusCounts.pending === 1
+                      ? "1 actividad esperando revisión"
+                      : `${statusCounts.pending} actividades esperando revisión`}
+                  </span>
+                </p>
+              )}
+              {statusCounts.rejected > 0 && (
+                <p>
+                  <StatusTag status="rejected" />
+                  <span>
+                    {statusCounts.rejected === 1
+                      ? "1 actividad para corregir"
+                      : `${statusCounts.rejected} actividades para corregir`}
+                  </span>
+                </p>
+              )}
+            </div>
+          )}
         </div>
         <div className="inst-heading-actions">
           {activities.length > 0 && (
@@ -222,11 +278,20 @@ export default function InstitutionPage({
           </span>
           <p>{notice.message}</p>
           <div className="inst-notice-actions">
-            {notice.activity && activities.some((item) => item.id === notice.activity?.id) && (
-              <button type="button" className="inst-secondary-button" onClick={() => view(notice.activity!)}>
-                Ver actividad
-              </button>
-            )}
+            {notice.activity && activities.some((item) => item.id === notice.activity?.id) &&
+              (activityStatus(notice.activity) === "approved" ? (
+                <button type="button" className="inst-secondary-button" onClick={() => view(notice.activity!)}>
+                  Ver actividad
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="inst-secondary-button"
+                  onClick={() => setPreviewing(notice.activity!)}
+                >
+                  Vista previa
+                </button>
+              ))}
             <button type="button" className="inst-link-button" onClick={() => setNotice(null)}>
               Cerrar aviso
             </button>
@@ -241,8 +306,8 @@ export default function InstitutionPage({
           </div>
           <h2 id="inst-empty-title">Cargá tu primera actividad</h2>
           <p>
-            Son 6 pasos cortos y casi todo se elige tocando botones. Cuando la publiques, la
-            van a poder encontrar las personas que buscan actividades en NEXAR.
+            Son 6 pasos cortos y casi todo se elige tocando botones. Cuando Astur la verifique,
+            la van a poder encontrar las personas que buscan actividades en NEXAR.
           </p>
           <button type="button" className="inst-primary-button big" onClick={() => openForm()}>
             <span aria-hidden="true">+</span> Cargar mi primera actividad
@@ -286,6 +351,8 @@ export default function InstitutionPage({
                   highlighted={activity.id === highlightId}
                   highlightLabel={highlightLabel}
                   onView={() => view(activity)}
+                  onPreview={() => setPreviewing(activity)}
+                  onAttendance={() => setAttendanceFor(activity)}
                   onEdit={() => openForm(activity)}
                   onDelete={() => setToDelete(activity)}
                 />
@@ -298,13 +365,18 @@ export default function InstitutionPage({
       {toDelete && (
         <ConfirmDialog
           title="¿Eliminar esta actividad?"
-          message={`«${toDelete.name}» deja de aparecer en NEXAR. Esto no se puede deshacer.`}
+          message={
+            activityStatus(toDelete) === "approved"
+              ? `«${toDelete.name}» deja de aparecer en NEXAR. Esto no se puede deshacer.`
+              : `Se borra «${toDelete.name}» y ya no le llega a Astur. Esto no se puede deshacer.`
+          }
           confirmLabel="Sí, eliminar"
           cancelLabel="No, dejarla"
           danger
           onCancel={() => setToDelete(null)}
           onConfirm={() => {
             deleteInstitutionActivity(toDelete.id)
+            if (toDelete.details.venueVideoId) void deleteMedia(toDelete.details.venueVideoId)
             setNotice({ message: `Eliminaste «${toDelete.name}».` })
             setToDelete(null)
             refresh()
@@ -312,6 +384,57 @@ export default function InstitutionPage({
         />
       )}
 
+      {previewing && (
+        <div className="inst-overlay" onClick={() => setPreviewing(null)}>
+          <div
+            className="inst-dialog inst-preview-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="inst-preview-dialog-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="inst-preview-dialog-head">
+              <h2 id="inst-preview-dialog-title">Vista previa</h2>
+              <StatusTag status={activityStatus(previewing)} />
+            </div>
+            <p>
+              {activityStatus(previewing) === "rejected"
+                ? "Así se vería tu actividad. Corregila y reenviala para que Astur la vuelva a revisar."
+                : "Así se va a ver tu actividad en NEXAR cuando Astur la apruebe."}
+            </p>
+            <InstitutionActivityCard
+              activity={toCatalogActivity(previewing)}
+              preview
+              meta={
+                <>
+                  {previewing.details.kind !== "single" && buildDateRangeText(previewing.details) && (
+                    <span>{buildDateRangeText(previewing.details).replace(" / ", " al ")}</span>
+                  )}
+                  {previewing.details.spotsMode && (
+                    <span>
+                      {previewing.details.spotsMode === "unlimited"
+                        ? "Cupos sin límite"
+                        : `${previewing.details.spots} cupos`}
+                    </span>
+                  )}
+                </>
+              }
+            />
+            {previewing.details.description.trim() && (
+              <p className="inst-preview-description">{previewing.details.description.trim()}</p>
+            )}
+            <div className="inst-dialog-actions">
+              <button type="button" className="inst-primary-button" onClick={() => setPreviewing(null)} autoFocus>
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {attendanceFor && (
+        <AttendanceDialog activity={toCatalogActivity(attendanceFor)} onClose={() => setAttendanceFor(null)} />
+      )}
     </main>
   )
 }
