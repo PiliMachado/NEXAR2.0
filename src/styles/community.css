@@ -1,0 +1,924 @@
+/*
+ * Comunidad: racha 🔥, actividades realizadas, conexiones, asistencia,
+ * chat de la actividad y compartir. Reutiliza los colores de index.css
+ * (azul #17679C, celeste #E3F4FC, borde #D2E8F5, texto #263238 / #667078).
+ */
+
+.community-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.community-muted {
+  margin: 0;
+  color: #5C666E;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.community-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.community-empty-emoji {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.community-avatar {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #E3F4FC;
+  color: #17679C;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.community-avatar.large {
+  width: 88px;
+  height: 88px;
+  font-size: 28px;
+}
+
+.community-ghost-button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1.5px solid #17679C;
+  border-radius: 999px;
+  background: #fff;
+  color: #17679C;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.community-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.community-chip-row button,
+.community-chip-row.static span {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 16px;
+  border: 1px solid #D2E8F5;
+  border-radius: 999px;
+  background: #fff;
+  color: #263238;
+  font-size: 16px;
+}
+
+.community-chip-row.static span {
+  min-height: 36px;
+  background: #E3F4FC;
+  border-color: #E3F4FC;
+  color: #0B4F7A;
+}
+
+.community-chip-row button.selected {
+  border-color: #17679C;
+  background: #17679C;
+  color: #fff;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-weight: 600;
+}
+
+:is(.community-chip-row button, .community-ghost-button, .community-share-button, .community-attendance-actions button, .community-activity-list button, .community-member-list button, .community-message-author, .community-chat-tabs button, .community-send):focus-visible {
+  outline: 3px solid #17679C;
+  outline-offset: 2px;
+}
+
+/* ---------- Racha ---------- */
+
+.community-streak {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid #F3D9B8;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #FFF7EC 0%, #FFFFFF 70%);
+  box-shadow: 0 10px 28px rgba(38, 50, 56, 0.08);
+}
+
+.community-streak-flames {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 36px;
+  line-height: 1.1;
+}
+
+.community-streak-flames .off {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
+
+.community-streak-text h2 {
+  margin: 0;
+  font-family: "Inter:Bold", Inter, sans-serif;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.community-streak-weeks {
+  margin: 4px 0 0;
+  color: #8A4B08;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.community-streak-message {
+  margin: 10px 0 0;
+  color: #263238;
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.community-streak-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  margin: 16px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid #F3D9B8;
+}
+
+.community-streak-stats dt {
+  color: #5C666E;
+  font-size: 16px;
+}
+
+.community-streak-stats dd {
+  margin: 2px 0 0;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+@media (min-width: 768px) {
+  .community-streak {
+    flex-direction: row;
+    align-items: center;
+    gap: 28px;
+    padding: 28px 32px;
+  }
+
+  .community-streak-flames {
+    max-width: 220px;
+    font-size: 44px;
+  }
+}
+
+/* ---------- Actividades realizadas ---------- */
+
+.community-activity-list,
+.community-friend-list,
+.community-attendance-list,
+.community-member-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.community-activity-list li + li,
+.community-friend-list li + li,
+.community-attendance-list li + li,
+.community-member-list li + li {
+  border-top: 1px solid #D2E8F5;
+}
+
+.community-activity-list button {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 14px;
+  padding: 16px 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.community-activity-list img {
+  width: 72px;
+  height: 60px;
+  grid-row: span 2;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.community-activity-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.community-activity-text small {
+  color: #17679C;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.community-activity-text strong {
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.community-activity-text > span {
+  color: #5C666E;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.community-status {
+  justify-self: start;
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.community-status.proxima {
+  background: #E3F4FC;
+  color: #0B4F7A;
+}
+
+.community-status.asistio {
+  background: #E4F3E8;
+  color: #1D5E33;
+}
+
+.community-status.falto {
+  background: #FBEAE7;
+  color: #8E3328;
+}
+
+@media (min-width: 768px) {
+  .community-activity-list button {
+    grid-template-columns: 88px minmax(0, 1fr) auto;
+  }
+
+  .community-activity-list img {
+    width: 88px;
+    height: 68px;
+    grid-row: auto;
+  }
+
+  .community-status {
+    justify-self: end;
+  }
+}
+
+/* ---------- Conexiones ---------- */
+
+.community-friend-list li {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 14px;
+  padding: 16px 0;
+}
+
+.community-friend-list .community-ghost-button {
+  grid-column: 2;
+  justify-self: start;
+}
+
+.community-friend-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.community-friend-text strong {
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.community-friend-text span {
+  color: #5C666E;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+@media (min-width: 768px) {
+  .community-friend-list li {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+  }
+
+  .community-friend-list .community-ghost-button {
+    grid-column: auto;
+  }
+}
+
+/* ---------- Asistencia (institución) ---------- */
+
+.registration-modal.community-attendance {
+  gap: 18px;
+  padding: 24px 16px;
+}
+
+.community-attendance-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 52px;
+}
+
+.community-attendance-heading small {
+  color: #17679C;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.community-attendance-heading h2 {
+  margin: 0;
+  font-family: "Inter:Bold", Inter, sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.community-attendance-heading p {
+  margin: 0;
+  color: #5C666E;
+  font-size: 16px;
+}
+
+.community-attendance-days {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.community-attendance-days legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.community-date-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  color: #263238;
+  font-size: 16px;
+}
+
+.community-date-field input {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #D2E8F5;
+  border-radius: 9px;
+  background: #fff;
+  color: #263238;
+  font: inherit;
+}
+
+.community-attendance-summary {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #E3F4FC;
+  color: #0B4F7A;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.community-attendance-list li {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 14px;
+  padding: 14px 0;
+}
+
+.community-attendance-person {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.community-attendance-person strong {
+  overflow-wrap: anywhere;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.community-attendance-person span {
+  color: #5C666E;
+  font-size: 14px;
+}
+
+.community-attendance-actions {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.community-attendance-actions button {
+  min-height: 52px;
+  padding: 0 12px;
+  border: 1.5px solid #D2E8F5;
+  border-radius: 14px;
+  background: #fff;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.community-attendance-actions .present {
+  border-color: #2E7D4A;
+  color: #1D5E33;
+}
+
+.community-attendance-actions .absent {
+  border-color: #B4483A;
+  color: #8E3328;
+}
+
+.community-attendance-actions .present.selected {
+  background: #1D5E33;
+  color: #fff;
+}
+
+.community-attendance-actions .absent.selected {
+  background: #8E3328;
+  color: #fff;
+}
+
+@media (min-width: 768px) {
+  .registration-modal.community-attendance {
+    padding: 32px;
+  }
+
+  .community-attendance-list li {
+    grid-template-columns: 48px minmax(0, 1fr) 280px;
+  }
+
+  .community-attendance-actions {
+    grid-column: auto;
+  }
+}
+
+/* ---------- Compartir (ficha) ---------- */
+
+.community-share-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.community-share-button {
+  min-width: 0;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 12px;
+  border: 1.5px solid #666;
+  border-radius: 14px;
+  background: #fff;
+  color: #555;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.community-share-button.whatsapp {
+  border-color: #1E7A45;
+  color: #17603A;
+}
+
+.community-share-button svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.community-share-button .community-whatsapp-icon path:last-child {
+  fill: currentColor;
+  stroke: none;
+}
+
+@media (min-width: 768px) {
+  .community-share-actions.two {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .community-share-actions.two .whatsapp {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- Chat de la actividad ---------- */
+
+.community-chat-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(38, 50, 56, 0.45);
+}
+
+.community-chat {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: #FAFCFE;
+  box-shadow: -12px 0 40px rgba(38, 50, 56, 0.2);
+  outline: 0;
+}
+
+@media (min-width: 768px) {
+  .community-chat {
+    width: min(460px, 100%);
+    border-radius: 20px 0 0 20px;
+    overflow: hidden;
+  }
+}
+
+.community-chat-header {
+  position: relative;
+  flex: none;
+  padding: 18px 72px 14px 18px;
+  border-bottom: 1px solid #D2E8F5;
+  background: #fff;
+}
+
+.community-chat-header small {
+  color: #17679C;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.community-chat-header h2 {
+  margin: 4px 0 2px;
+  overflow-wrap: anywhere;
+  font-family: "Inter:Bold", Inter, sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.community-chat-header p {
+  margin: 0;
+  color: #5C666E;
+  font-size: 16px;
+}
+
+.registration-close.community-chat-close {
+  top: 16px;
+  right: 16px;
+  width: 48px;
+  height: 48px;
+}
+
+.community-chat-tabs {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #D2E8F5;
+  background: #fff;
+}
+
+.community-chat-tabs button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #5C666E;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.community-chat-tabs button.active {
+  background: #E3F4FC;
+  color: #0B4F7A;
+}
+
+.community-messages {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.community-messages li {
+  max-width: 85%;
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 14px;
+  border: 1px solid #D2E8F5;
+  border-radius: 16px 16px 16px 4px;
+  background: #fff;
+}
+
+.community-messages li.own {
+  align-self: flex-end;
+  border-color: #17679C;
+  border-radius: 16px 16px 4px 16px;
+  background: #17679C;
+  color: #fff;
+}
+
+.community-messages p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.community-messages time {
+  align-self: flex-end;
+  color: #5C666E;
+  font-size: 14px;
+}
+
+.community-messages li.own time {
+  color: #E3F4FC;
+}
+
+.community-message-author {
+  align-self: flex-start;
+  min-height: 32px;
+  margin: -4px 0 0 -6px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #17679C;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.community-member-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 4px 16px;
+  overflow-y: auto;
+}
+
+.community-member-list button {
+  width: 100%;
+  min-height: 72px;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.community-member-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.community-member-text strong {
+  overflow-wrap: anywhere;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.community-member-text span {
+  color: #5C666E;
+  font-size: 16px;
+}
+
+.community-member-more {
+  color: #17679C;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.community-chat-footer {
+  flex: none;
+  padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+  border-top: 1px solid #D2E8F5;
+  background: #fff;
+}
+
+.community-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.community-composer textarea {
+  min-width: 0;
+  min-height: 52px;
+  flex: 1;
+  padding: 12px 14px;
+  border: 1px solid #D2E8F5;
+  border-radius: 14px;
+  outline: 0;
+  resize: none;
+  color: #263238;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.community-composer textarea:focus {
+  border-color: #17679C;
+  box-shadow: 0 0 0 3px rgba(23, 103, 156, 0.15);
+}
+
+.community-send {
+  min-width: 92px;
+  min-height: 52px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #17679C;
+  color: #fff;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.community-send:disabled {
+  background: #9DB8CB;
+  cursor: not-allowed;
+}
+
+.community-join {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.community-join p {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #5C666E;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.community-join strong {
+  color: #263238;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* Mini perfil de un integrante */
+
+.community-member-profile {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.community-back {
+  align-self: flex-start;
+}
+
+.community-member-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.community-member-hero h3 {
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+  font-family: "Inter:Bold", Inter, sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.community-member-hero p {
+  margin: 0;
+  color: #5C666E;
+  font-size: 16px;
+}
+
+.community-member-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid #D2E8F5;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.community-member-facts dt {
+  margin-bottom: 6px;
+  color: #5C666E;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.community-member-facts dd {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.community-friend-done {
+  margin: 0;
+  padding: 14px;
+  border-radius: 14px;
+  background: #E4F3E8;
+  color: #1D5E33;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.community-date-field input {
+  min-width: 190px;
+}
+
+.community-panel-heading > span {
+  align-self: flex-start;
+}

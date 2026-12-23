@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { institutionActivityExtra } from "@/lib/institutionActivities"
 import { activityDetails, type ActivityDetail } from "@/activityDetails"
 import { activityDescriptions } from "@/activityDescriptions"
@@ -14,6 +15,9 @@ import {
   isMontevideoActivity,
 } from "@/lib/activities"
 import { type Activity, type CatalogFilters } from "@/types"
+import ActivityChatPanel from "@/components/community/ActivityChatPanel"
+import { activitySlug } from "@/lib/activityRoutes"
+import { shareText, whatsappShareUrl } from "@/lib/community"
 
 function DetailFact({
   icon,
@@ -46,6 +50,26 @@ function nearNeighborhood(neighborhood: string) {
     : `de ${neighborhood}`
 }
 
+function WhatsAppIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="community-whatsapp-icon">
+      <path d="M12 3.2a8.8 8.8 0 0 0-7.6 13.2L3.3 20.7l4.4-1.1A8.8 8.8 0 1 0 12 3.2Z" />
+      <path d="M9 8.3c.3-.2.7-.2.9.1l.8 1.6c.1.3 0 .6-.2.8l-.5.5c.5 1.2 1.4 2.1 2.6 2.7l.5-.5c.2-.2.5-.3.8-.2l1.6.7c.3.2.4.6.2.9-.5.9-1.4 1.4-2.4 1.1A7.6 7.6 0 0 1 8.1 10.7c-.3-1 .1-1.9.9-2.4Z" />
+    </svg>
+  )
+}
+
+function ShareIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="18" cy="5" r="2.5" />
+      <circle cx="6" cy="12" r="2.5" />
+      <circle cx="18" cy="19" r="2.5" />
+      <path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4" />
+    </svg>
+  )
+}
+
 function VerificationBadge() {
   return (
     <div className="detail-verification">
@@ -66,7 +90,6 @@ export default function DetailPage({
   onShowMap,
   onShowActivityMap,
   onPrimaryAction,
-  onChat,
   filters,
   onFiltersChange,
   onCategoryChange,
@@ -82,6 +105,7 @@ export default function DetailPage({
   onShowMap: (neighborhoods?: string[]) => void
   onShowActivityMap: () => void
   onPrimaryAction: () => void
+  /** Ya no se usa: "Chatear" abre el chat del grupo de la actividad. */
   onChat?: () => void
   filters: CatalogFilters
   onFiltersChange: (filters: CatalogFilters) => void
@@ -89,6 +113,24 @@ export default function DetailPage({
   /** Moderador: nombre corto de la persona que anota ("María"). */
   actingFor?: string
 }) {
+  const [chatOpen, setChatOpen] = useState(false)
+  const canNativeShare = typeof navigator !== "undefined" && typeof navigator.share === "function"
+  const shareLink = `${window.location.origin}${window.location.pathname}#/actividad/${activitySlug(detail.activity)}`
+  const shareMessage = shareText(detail.activity, detail.detailSchedule, detail.detailPlace, shareLink)
+  const isPaid = /^\$\s?[\d.]+/.test(detail.detailCost)
+  const isConsult =
+    detail.detailCost.includes("Consultar") || detail.activity.cost.includes("Consultar")
+  const primaryLabel = isPaid
+    ? actingFor
+      ? `Pagar para ${actingFor}`
+      : "Pagar actividad"
+    : isConsult
+      ? actingFor
+        ? `Consultar precio para ${actingFor}`
+        : "Consultar precio de la actividad"
+      : actingFor
+        ? `Anotar a ${actingFor}`
+        : detail.cta
   const isArts = detail.activity.category === "Arte y Manualidades"
   const similar = (
     isArts ? artsSimilarActivities : defaultSimilarActivities
@@ -218,18 +260,7 @@ export default function DetailPage({
             }
             onClick={onPrimaryAction}
           >
-            {/^\$\s?[\d.]+/.test(detail.detailCost)
-              ? actingFor
-                ? `Pagar para ${actingFor}`
-                : "Pagar actividad"
-              : detail.detailCost.includes("Consultar") ||
-                  detail.activity.cost.includes("Consultar")
-                ? actingFor
-                  ? `Consultar precio para ${actingFor}`
-                  : "Consultar precio de la actividad"
-                : actingFor
-                  ? `Anotar a ${actingFor}`
-                  : detail.cta}
+            {primaryLabel}
           </button>
           <CapacityFullNotice activity={detail.activity} />
           {detail.verificationAfterCta && <VerificationBadge />}
@@ -241,11 +272,35 @@ export default function DetailPage({
               <BookmarkIcon filled={saved} />
               {saved ? "Guardado" : "Guardar"}
             </button>
-            {/* "Chatear" abre la consulta si App la conecta; si no, sigue el flujo principal. */}
-            <button onClick={onChat ?? onPrimaryAction}>
+            {/* "Chatear" abre el grupo de la actividad (panel a la derecha). */}
+            <button onClick={() => setChatOpen(true)} aria-haspopup="dialog">
               <img src="/assets/6a478.svg" alt="" />
               Chatear
             </button>
+          </div>
+          <div className={canNativeShare ? "community-share-actions two" : "community-share-actions"}>
+            <a
+              className="community-share-button whatsapp"
+              href={whatsappShareUrl(shareMessage)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <WhatsAppIcon />
+              Compartir por WhatsApp
+            </a>
+            {canNativeShare && (
+              <button
+                className="community-share-button"
+                onClick={() => {
+                  navigator
+                    .share({ title: detail.activity.name, text: shareMessage, url: shareLink })
+                    .catch(() => undefined)
+                }}
+              >
+                <ShareIcon />
+                Compartir…
+              </button>
+            )}
           </div>
         </aside>
       </div>
@@ -268,6 +323,14 @@ export default function DetailPage({
           ))}
         </div>
       </section>
+      {chatOpen && (
+        <ActivityChatPanel
+          activity={detail.activity}
+          joinLabel={primaryLabel}
+          onJoin={onPrimaryAction}
+          onClose={() => setChatOpen(false)}
+        />
+      )}
     </main>
   )
 }
