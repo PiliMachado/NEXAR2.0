@@ -863,3 +863,8 @@ export function institutionConflict(
   }
   return null
 }
+
+/** Cuentas de personas mayores y moderadores registradas (sin contraseñas), para el panel de Astur. */
+export function registeredAccounts(): StoredAccount[] {
+  return loadPeople().map((person) => ({ ...person.account, email: person.email }))
+}
