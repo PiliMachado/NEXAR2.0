@@ -43,6 +43,8 @@ export default function AdminLogin({ onLogin }: { onLogin: () => void }) {
           className="inst-input"
           type="email"
           autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
           value={user}
           onChange={(event) => setUser(event.target.value)}
           aria-invalid={Boolean(error)}
@@ -58,6 +60,8 @@ export default function AdminLogin({ onLogin }: { onLogin: () => void }) {
             className="inst-input"
             type={showPassword ? "text" : "password"}
             autoComplete="current-password"
+          autoCapitalize="none"
+          autoCorrect="off"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             aria-invalid={Boolean(error)}
@@ -89,6 +93,18 @@ export default function AdminLogin({ onLogin }: { onLogin: () => void }) {
         <strong>Prototipo:</strong> usuario <code>{ADMIN_DEMO_USER}</code> · contraseña{" "}
         <code>{ADMIN_DEMO_PASSWORD}</code>
       </p>
+      <button
+        type="button"
+        className="inst-secondary-button"
+        onClick={() => {
+          setUser(ADMIN_DEMO_USER)
+          setPassword(ADMIN_DEMO_PASSWORD)
+          setError("")
+          onLogin()
+        }}
+      >
+        Entrar con los datos de prueba
+      </button>
     </section>
   )
 }

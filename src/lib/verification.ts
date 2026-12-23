@@ -125,7 +125,11 @@ export const ADMIN_DEMO_PASSWORD = "astur2026"
 const ADMIN_SESSION_KEY = "nexar:admin-sesion"
 
 export function checkAdminLogin(user: string, password: string) {
-  return user.trim().toLowerCase() === ADMIN_DEMO_USER && password === ADMIN_DEMO_PASSWORD
+  // Tolerante con espacios y con la mayúscula automática del celular.
+  return (
+    user.trim().toLowerCase() === ADMIN_DEMO_USER &&
+    password.trim().toLowerCase() === ADMIN_DEMO_PASSWORD
+  )
 }
 
 export function isAdminLoggedIn() {
