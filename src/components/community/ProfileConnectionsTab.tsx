@@ -1,3 +1,4 @@
+import { askConfirm } from "@/components/ConfirmDialog"
 import { currentPerson, findActivityById, loadFriends, removeFriend, sharedActivities } from "@/lib/community"
 import { type StoredAccount, firstName, initialsOf } from "@/lib/storage"
 import useCommunityVersion from "@/components/community/useCommunityVersion"
@@ -49,9 +50,14 @@ export default function ProfileConnectionsTab({ account }: { account: StoredAcco
               <button
                 className="community-ghost-button"
                 onClick={() => {
-                  if (window.confirm(`¿Querés quitar a ${friend.name} de tus amigos?`)) {
-                    removeFriend(person.key, friend.key)
-                  }
+                  void askConfirm({
+                    label: "CONEXIONES",
+                    title: `¿Querés quitar a ${friend.name} de tus amigos?`,
+                    confirm: "Quitar",
+                    cancel: "Dejar como está",
+                  }).then((yes) => {
+                    if (yes) removeFriend(person.key, friend.key)
+                  })
                 }}
               >
                 Quitar

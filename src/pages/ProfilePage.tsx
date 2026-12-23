@@ -1,3 +1,4 @@
+import { askConfirm } from "@/components/ConfirmDialog"
 import { type KeyboardEvent, useEffect, useState } from "react"
 import { catalogActivities } from "@/catalog"
 import ActivityCard from "@/components/ActivityCard"
@@ -339,17 +340,17 @@ function EmptyTab({
   )
 }
 
-function confirmLogout(onLogout: () => void, isInstitution = false) {
-  if (
-    window.confirm(
-      isInstitution
-        ? "¿Querés cerrar sesión? Podés volver a ingresar con tu usuario y contraseña."
-        : "¿Querés cerrar sesión? Se van a borrar de este dispositivo tu cuenta y tus guardadas.",
-    )
-  ) {
-    saveInterests([])
-    onLogout()
-  }
+async function confirmLogout(onLogout: () => void, isInstitution = false) {
+  const yes = await askConfirm({
+    label: "CERRAR SESIÓN",
+    title: "¿Querés cerrar sesión?",
+    text: isInstitution
+      ? "Podés volver a ingresar cuando quieras con tu usuario y contraseña."
+      : "No se borra nada: tu cuenta, tus guardadas y tus actividades quedan guardadas. Para volver, ingresás con tu correo y contraseña.",
+    confirm: "Cerrar sesión",
+    cancel: "Seguir en mi cuenta",
+  })
+  if (yes) onLogout()
 }
 
 export default function ProfilePage({
@@ -853,13 +854,15 @@ function ModeratorProfile({
   const enrolled = enrolledActivities(active.id)
 
   function confirmRemove(senior: SeniorProfile) {
-    if (
-      window.confirm(
-        `¿Querés quitar a ${senior.name} de tu cuenta? Se borran sus preferencias y guardadas de este dispositivo.`,
-      )
-    ) {
-      onRemoveSenior?.(senior.id)
-    }
+    void askConfirm({
+      label: "QUITAR PERSONA",
+      title: `¿Querés quitar a ${senior.name} de tu cuenta?`,
+      text: "Se borran sus preferencias y sus guardadas.",
+      confirm: `Quitar a ${firstName(senior.name)}`,
+      danger: true,
+    }).then((yes) => {
+      if (yes) onRemoveSenior?.(senior.id)
+    })
   }
 
   function updatePrefs(patch: Partial<SeniorProfile>) {

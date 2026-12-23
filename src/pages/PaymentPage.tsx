@@ -295,7 +295,7 @@ export default function PaymentPage({
             <button type="submit">Confirmar pago</button>
             <span>
               <img src="/assets/dc063.svg" alt="" />
-              Pago procesado de forma segura por Nexar
+              Pago procesado de forma segura por NEXAR
             </span>
           </div>
         </form>

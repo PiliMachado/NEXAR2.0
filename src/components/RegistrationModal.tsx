@@ -26,6 +26,7 @@ import {
   findInstitution,
   firstName,
   normalizeNexarUser,
+  institutionConflict,
   registerInstitution,
   type RegisteredInstitution,
   loginPerson,
@@ -431,6 +432,18 @@ export default function RegistrationModal({
     }
     if (type === "moderator") {
       moderatorNext()
+      return
+    }
+    const conflict = institutionConflict(values.institutionName, base.email)
+    if (conflict) {
+      const field = conflict === "name" ? "institutionName" : "email"
+      setErrors({
+        [field]:
+          conflict === "name"
+            ? "Ya hay una institución con ese nombre en NEXAR. Si es la tuya, ingresá con tu usuario."
+            : "Ese correo ya lo usa otra cuenta de NEXAR. Escribí otro.",
+      })
+      document.getElementById(`registration-${field}`)?.focus()
       return
     }
     const institution = registerInstitution({

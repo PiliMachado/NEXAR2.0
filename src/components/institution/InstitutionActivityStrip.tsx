@@ -161,7 +161,7 @@ const InstitutionActivityStrip = forwardRef<
         {status === "rejected" && (
           <>
             <button type="button" className="inst-primary-button" onClick={onEdit}>
-              Corregir y reenviar
+              Corregir
             </button>
             <button type="button" className="inst-secondary-button" onClick={onPreview}>
               Vista previa

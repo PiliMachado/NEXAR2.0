@@ -11,6 +11,8 @@ export type ConsultationCompanion = {
   contactIsSenior: boolean
   /** Celular al que llaman (del moderador o de la persona). */
   contactPhone?: string
+  /** true: la persona mayor se anotó ella misma (sin moderador). */
+  self?: boolean
 }
 
 export default function ConsultationModal({
@@ -24,9 +26,35 @@ export default function ConsultationModal({
 }) {
   const dialogRef = useDialog<HTMLElement>(onClose)
 
-  let title = "¡Te damos la bienvenida a Nexar!"
+  let title = "¡Te damos la bienvenida a NEXAR!"
   let body = null
-  if (companion) {
+  if (companion?.self) {
+    const { activityName, kind, contactPhone } = companion
+    const phone = contactPhone ? ` al ${contactPhone}` : ""
+    title =
+      kind === "inscripcion"
+        ? `¡Listo! Te anotaste en ${activityName}`
+        : kind === "consulta"
+          ? `¡Listo! Pedimos el precio de ${activityName}`
+          : "¡Listo! Le avisamos a la institución"
+    body = (
+      <div className="consultation-copy">
+        <p>
+          <strong>La institución te va a llamar{phone}</strong>{" "}
+          {kind === "inscripcion"
+            ? "para confirmar tu lugar y contarte los detalles."
+            : kind === "consulta"
+              ? "para contarte el precio y cómo anotarte."
+              : `para hablar sobre ${activityName}.`}
+        </p>
+        <p>
+          {kind === "inscripcion"
+            ? "La vas a ver en tu perfil, en \"Actividades realizadas\". También podés entrar al grupo de la actividad para charlar con las demás personas."
+            : "También te escribimos por email con los próximos pasos."}
+        </p>
+      </div>
+    )
+  } else if (companion) {
     const { seniorName, activityName, kind, contactIsSenior, contactPhone } = companion
     const phone = contactPhone ? ` al ${contactPhone}` : ""
     const contactLine = (

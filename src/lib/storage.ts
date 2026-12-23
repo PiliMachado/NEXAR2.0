@@ -691,6 +691,8 @@ export type ResetTokenInfo = {
   /** Usuario @nexar.com o correo, para mostrar en la pantalla. */
   id: string
   name: string
+  /** Tipo de cuenta (para abrir "Ingresar" en la opción correcta). */
+  accountType: "senior" | "moderator" | "institution"
 }
 
 /** Datos del link si sigue vigente, o null si no existe o venció. */
@@ -701,11 +703,23 @@ export function checkResetToken(token: string | undefined): ResetTokenInfo | nul
   if (entry.kind === "institution") {
     const institution = loadInstitutions().find((item) => item.nexarUser === entry.id)
     return institution
-      ? { kind: "institution", id: institution.nexarUser, name: institution.responsibleName }
+      ? {
+          kind: "institution",
+          id: institution.nexarUser,
+          name: institution.responsibleName,
+          accountType: "institution",
+        }
       : null
   }
   const person = loadPeople().find((item) => sameEmail(item.email, entry.id))
-  return person ? { kind: "person", id: person.email, name: person.account.name } : null
+  return person
+    ? {
+        kind: "person",
+        id: person.email,
+        name: person.account.name,
+        accountType: person.account.type === "moderator" ? "moderator" : "senior",
+      }
+    : null
 }
 
 /** Guarda la contraseña nueva y da de baja el link. */
@@ -827,4 +841,25 @@ export function deleteAccount(account: StoredAccount) {
 /** Id de la persona mayor de una cuenta (sirve en todos los dispositivos). */
 export function seniorPersonId(email: string) {
   return `u-${email.trim().toLowerCase()}`
+}
+
+/**
+ * ¿El nombre o el correo ya los usa otra cuenta? Las actividades se asocian
+ * por nombre de institución, así que dos instituciones no pueden llamarse igual.
+ */
+export function institutionConflict(
+  institutionName: string,
+  email: string,
+  exceptUser?: string,
+): "name" | "email" | null {
+  const others = loadInstitutions().filter((item) => item.nexarUser !== exceptUser)
+  const key = normalizeInstitutionName(institutionName)
+  if (others.some((item) => normalizeInstitutionName(item.institutionName) === key)) return "name"
+  if (
+    others.some((item) => sameEmail(item.email, email)) ||
+    loadPeople().some((item) => sameEmail(item.email, email))
+  ) {
+    return "email"
+  }
+  return null
 }

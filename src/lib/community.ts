@@ -2,6 +2,7 @@ import { activityDetails } from "@/activityDetails"
 import { catalogActivities } from "@/catalog"
 import { artsSimilarActivities, defaultSimilarActivities } from "@/data/similarActivities"
 import { type Enrollment, isSeatTaken, loadEnrollments } from "@/lib/enrollments"
+import { findInstitutionActivity, toCatalogActivity } from "@/lib/institutionActivities"
 import { activeSenior, loadInterests, seniorPersonId, type StoredAccount } from "@/lib/storage"
 import { type Activity } from "@/types"
 
@@ -128,12 +129,24 @@ export function demoMembersFor(activityId: string): CommunityPerson[] {
 
 // --- Actividades --------------------------------------------------------------
 
+/** Actividad de una institución que volvió a revisión (no está en el catálogo público). */
+function reviewedActivity(activityId: string): Activity | null {
+  const loaded = findInstitutionActivity(activityId)
+  return loaded ? toCatalogActivity(loaded) : null
+}
+
+/** true si la actividad existe pero Astur la está revisando de nuevo. */
+export function isUnderReview(activityId: string) {
+  return !catalogActivities.some((item) => item.id === activityId) && Boolean(findInstitutionActivity(activityId))
+}
+
 /** Busca una actividad por id en el catálogo (incluye las cargadas por instituciones). */
 export function findActivityById(activityId: string): Activity | null {
   return (
     catalogActivities.find((item) => item.id === activityId) ??
     activityDetails.find((detail) => detail.activity.id === activityId)?.activity ??
     [...defaultSimilarActivities, ...artsSimilarActivities].find((item) => item.id === activityId) ??
+    reviewedActivity(activityId) ??
     null
   )
 }
@@ -365,8 +378,8 @@ function chatMembersStored(activityId: string) {
 
 const seedLines = [
   "¡Hola a todos! Qué lindo que seamos varios esta vez.",
-  "¡Hola! Yo voy por primera vez, un poco nerviosa pero con muchas ganas.",
-  "Tranquila, el grupo es muy cálido. ¿Alguien sabe si hay que llevar algo?",
+  "¡Hola! Yo voy por primera vez, con un poquito de nervios pero con muchas ganas.",
+  "¡Bienvenida la gente nueva! El grupo es muy cálido. ¿Alguien sabe si hay que llevar algo?",
   "Yo llevo una botellita de agua y ropa cómoda, con eso alcanza.",
 ]
 

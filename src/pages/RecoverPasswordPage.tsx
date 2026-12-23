@@ -24,7 +24,7 @@ export default function RecoverPasswordPage({
   const [done, setDone] = useState(false)
   const [failed, setFailed] = useState(false)
 
-  const loginType = info?.kind === "institution" ? "institution" : "senior"
+  const loginType = info?.accountType ?? "senior"
 
   function submit() {
     const nextErrors: Partial<Record<Field, string>> = {}

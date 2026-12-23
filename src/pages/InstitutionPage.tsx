@@ -1,3 +1,4 @@
+import { askConfirm } from "@/components/ConfirmDialog"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { type CatalogActivity } from "@/catalog"
 import ActivityWizard from "@/components/institution/ActivityWizard"
@@ -204,12 +205,15 @@ export default function InstitutionPage({
                 type="button"
                 className="inst-secondary-button"
                 onClick={() => {
-                  if (
-                    window.confirm(
-                      "¿Querés cerrar sesión? Podés volver a ingresar con tu usuario y contraseña.",
-                    )
-                  )
-                    onLogout()
+                  void askConfirm({
+                    label: "CERRAR SESIÓN",
+                    title: "¿Querés cerrar sesión?",
+                    text: "Podés volver a ingresar cuando quieras con tu usuario y contraseña.",
+                    confirm: "Cerrar sesión",
+                    cancel: "Seguir en el panel",
+                  }).then((yes) => {
+                    if (yes) onLogout()
+                  })
                 }}
               >
                 Cerrar sesión

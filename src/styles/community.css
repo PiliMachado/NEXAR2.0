@@ -922,3 +922,8 @@
 .community-panel-heading > span {
   align-self: flex-start;
 }
+
+/* Con el diálogo de asistencia abierto, el aviso de bienvenida no tapa los botones. */
+body:has(.community-attendance) .toast {
+  display: none;
+}

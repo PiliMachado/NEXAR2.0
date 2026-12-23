@@ -60,6 +60,7 @@ import {
   saveSaved,
   saveSavedFor,
   registerPerson,
+  institutionConflict,
   seniorPersonId,
   stashPersonSession,
   type StoredAccount,
@@ -134,6 +135,15 @@ function pendingActivityKind(activity: Activity | null): PendingActivityKind | u
   return activity.cost === "Gratis" ? "inscripcion" : "consulta"
 }
 
+const MISSING_ACTIVITY_MESSAGE =
+  "Esa actividad no está disponible por ahora. Mirá otras parecidas en el inicio."
+
+function isMissingActivity(parsed: Route | null, resolved: Route) {
+  return Boolean(
+    parsed && parsed.screen === "detail" && resolved.screen !== "detail" && !findDetailBySlug(parsed.slug),
+  )
+}
+
 export default function App() {
   const [account, setAccount] = useState<StoredAccount | null>(loadAccount)
   const accountActive = Boolean(account?.active)
@@ -143,8 +153,12 @@ export default function App() {
   const isInstitutionRef = useRef(isInstitution)
   isInstitutionRef.current = isInstitution
 
+  // Link a una actividad que ya no está publicada (p. ej. volvió a revisión).
+  const missingActivityAtStart = useRef(false)
   const [route, setRoute] = useState<Route>(() => {
-    const resolved = resolveRoute(readCurrentRoute(), accountActive, isInstitution)
+    const initial = readCurrentRoute()
+    const resolved = resolveRoute(initial, accountActive, isInstitution)
+    missingActivityAtStart.current = isMissingActivity(initial, resolved)
     if (typeof window !== "undefined") {
       const hash = routeToHash(resolved)
       if (window.location.hash !== hash) replaceHash(hash)
@@ -222,6 +236,13 @@ export default function App() {
       }
       setRoute(resolved)
       window.scrollTo({ top: 0, behavior: "smooth" })
+      if (isMissingActivity(parsed, resolved)) {
+        window.setTimeout(() => showToastMessage({ message: MISSING_ACTIVITY_MESSAGE }), 0)
+      }
+    }
+    if (missingActivityAtStart.current) {
+      missingActivityAtStart.current = false
+      window.setTimeout(() => showToastMessage({ message: MISSING_ACTIVITY_MESSAGE }), 0)
     }
     window.addEventListener("hashchange", onHashChange)
     return () => window.removeEventListener("hashchange", onHashChange)
@@ -286,6 +307,16 @@ export default function App() {
     kind: ConsultationCompanion["kind"],
     current: StoredAccount | null = account,
   ): ConsultationCompanion | null {
+    if (current?.type === "senior" && current.active) {
+      return {
+        seniorName: firstName(current.name),
+        activityName,
+        kind,
+        contactIsSenior: true,
+        contactPhone: current.phone || undefined,
+        self: true,
+      }
+    }
     const person = activeSenior(current)
     if (!person || !current) return null
     const direct = person.contact === "direct"
@@ -576,6 +607,16 @@ export default function App() {
 
   function updateOwnInstitution(patch: InstitutionPatch) {
     if (!account || account.type !== "institution" || !account.nexarUser) return null
+    const conflict = institutionConflict(patch.institutionName, patch.email, account.nexarUser)
+    if (conflict === "name") {
+      return {
+        field: "institutionName",
+        message: "Ya hay otra institución con ese nombre en NEXAR. Escribí otro.",
+      }
+    }
+    if (conflict === "email") {
+      return { field: "email", message: "Ese correo ya lo usa otra cuenta de NEXAR. Escribí otro." }
+    }
     updateInstitutionData(account.nexarUser, patch)
     setAccount({
       ...account,
@@ -762,6 +803,7 @@ export default function App() {
         <AdminPage />
       ) : screen === "recover" ? (
         <RecoverPasswordPage
+          key={route.screen === "recover" ? route.token : "recover"}
           token={route.screen === "recover" ? route.token : undefined}
           onDone={(mode) => {
             navigate(HOME)
@@ -817,6 +859,7 @@ export default function App() {
           onCreateAccount={() => openRegistration()}
           onLogout={() => {
             if (account) stashPersonSession(account)
+            saveInterests([])
             clearSavedBySenior()
             setAccount(null)
             setSaved([])

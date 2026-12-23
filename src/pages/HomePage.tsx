@@ -39,7 +39,7 @@ export default function HomePage({
     <main className="home-page">
       <section className="home-hero">
         <div className="home-copy">
-          <img src="/assets/d14c8.png" alt="Nexar" />
+          <img src="/assets/d14c8.png" alt="NEXAR" />
           <h1>Espacios y actividades para personas mayores en Uruguay</h1>
         </div>
         <form

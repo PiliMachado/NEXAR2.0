@@ -9,6 +9,12 @@ import {
   type AttendanceStatus,
 } from "@/lib/community"
 import { initialsOf } from "@/lib/storage"
+import { loadEnrollments } from "@/lib/enrollments"
+import {
+  findInstitutionActivity,
+  formatLongDate,
+  institutionActivityToForm,
+} from "@/lib/institutionActivities"
 import useDialog from "@/lib/useDialog"
 import useCommunityVersion from "@/components/community/useCommunityVersion"
 import "@/styles/community.css"
@@ -37,13 +43,46 @@ function scheduleWeekdays(schedule: string) {
   return days
 }
 
-/** Últimas clases según el horario (o los últimos días si no se puede leer). */
-function recentClassDays(schedule: string, amount = 6) {
-  const weekdays = scheduleWeekdays(schedule)
+/**
+ * Cuándo puede haber habido clase: fechas y días de la actividad cargada
+ * (si es de una institución), y nunca antes de la primera inscripción.
+ */
+function classWindow(activity: CatalogActivity) {
+  const today = toDayKey(new Date())
+  let first: string | null = null
+  let last = today
+  let weekdays = scheduleWeekdays(activity.schedule)
+  const loaded = findInstitutionActivity(activity.id)
+  if (loaded) {
+    const form = institutionActivityToForm(loaded)
+    if (form.kind === "single" && form.date) {
+      first = form.date
+      if (form.date < last) last = form.date
+      weekdays = new Set()
+    } else {
+      if (form.startDate) first = form.startDate
+      if (form.kind === "course" && form.endDate && form.endDate < last) last = form.endDate
+      // En el formulario 0 = lunes; en Date 0 = domingo.
+      if (form.days.length) weekdays = new Set(form.days.map((day) => (day + 1) % 7))
+    }
+  }
+  const seats = loadEnrollments()
+    .filter((item) => item.activityId === activity.id && item.kind !== "consulta")
+    .map((item) => toDayKey(new Date(item.date)))
+    .sort()
+  if (seats[0] && (!first || seats[0] > first)) first = seats[0]
+  return { first, last, weekdays, startsLater: Boolean(first && first > today) }
+}
+
+/** Últimas clases según el horario, dentro de las fechas de la actividad. */
+function recentClassDays(span: ReturnType<typeof classWindow>, amount = 6) {
   const result: string[] = []
-  const cursor = new Date()
+  if (span.startsLater) return result
+  const cursor = fromDayKey(span.last)
   for (let step = 0; step < 70 && result.length < amount; step += 1) {
-    if (weekdays.size === 0 || weekdays.has(cursor.getDay())) result.push(toDayKey(cursor))
+    const key = toDayKey(cursor)
+    if (span.first && key < span.first) break
+    if (span.weekdays.size === 0 || span.weekdays.has(cursor.getDay())) result.push(key)
     cursor.setDate(cursor.getDate() - 1)
   }
   return result
@@ -62,14 +101,17 @@ function dayLabel(day: string) {
 export default function AttendanceDialog({ activity, onClose }: { activity: CatalogActivity; onClose: () => void }) {
   useCommunityVersion()
   const dialogRef = useDialog<HTMLDivElement>(onClose)
-  const suggested = recentClassDays(activity.schedule)
-  const [day, setDay] = useState(suggested[0] ?? toDayKey(new Date()))
+  const span = classWindow(activity)
+  const suggested = recentClassDays(span)
+  const [day, setDay] = useState(suggested[0] ?? span.last)
   const days = suggested.includes(day) ? suggested : [day, ...suggested]
   const people = enrolledPeople(activity.id)
+  const realCount = people.filter((person) => !person.demo).length
+  const demoCount = people.length - realCount
   const marks = attendanceForClass(activity.id, day)
   const attended = people.filter((person) => marks.get(person.key) === "asistio").length
   const missed = people.filter((person) => marks.get(person.key) === "falto").length
-  const today = toDayKey(new Date())
+  const today = span.last
 
   function toggle(person: (typeof people)[number], status: AttendanceStatus) {
     markAttendance(activity.id, day, person, marks.get(person.key) === status ? null : status)
@@ -98,6 +140,12 @@ export default function AttendanceDialog({ activity, onClose }: { activity: Cata
           <p>{activity.schedule} · {activity.place}</p>
         </div>
 
+        {span.startsLater && span.first ? (
+          <p className="community-muted">
+            Todavía no hubo clases para marcar. La primera es el {formatLongDate(span.first)}.
+          </p>
+        ) : (
+        <>
         <fieldset className="community-attendance-days">
           <legend>¿De qué clase?</legend>
           <div className="community-chip-row">
@@ -118,16 +166,19 @@ export default function AttendanceDialog({ activity, onClose }: { activity: Cata
             <input
               type="date"
               value={day}
+              min={span.first ?? undefined}
               max={today}
               onChange={(event) => {
-                if (event.target.value && event.target.value <= today) setDay(event.target.value)
+                const value = event.target.value
+                if (value && value <= today && (!span.first || value >= span.first)) setDay(value)
               }}
             />
           </label>
         </fieldset>
 
         <p className="community-attendance-summary" aria-live="polite">
-          {people.length === 1 ? "1 persona anotada" : `${people.length} personas anotadas`} · {attended}{" "}
+          {realCount === 1 ? "1 persona anotada" : `${realCount} personas anotadas`}
+          {demoCount > 0 && ` (y ${demoCount} de ejemplo)`} · {attended}{" "}
           {attended === 1 ? "asistió" : "asistieron"} · {missed} {missed === 1 ? "faltó" : "faltaron"}
         </p>
 
@@ -168,6 +219,8 @@ export default function AttendanceDialog({ activity, onClose }: { activity: Cata
               )
             })}
           </ul>
+        )}
+        </>
         )}
 
         <p className="community-muted">Se guarda al tocar. Tocá de nuevo para desmarcar.</p>

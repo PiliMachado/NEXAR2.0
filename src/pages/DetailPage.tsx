@@ -17,7 +17,9 @@ import {
 import { type Activity, type CatalogFilters } from "@/types"
 import ActivityChatPanel from "@/components/community/ActivityChatPanel"
 import { activitySlug } from "@/lib/activityRoutes"
-import { shareText, whatsappShareUrl } from "@/lib/community"
+import { currentPerson, isPersonEnrolled, shareText, whatsappShareUrl } from "@/lib/community"
+import { loadAccount } from "@/lib/storage"
+import useCommunityVersion from "@/components/community/useCommunityVersion"
 
 function DetailFact({
   icon,
@@ -114,6 +116,9 @@ export default function DetailPage({
   actingFor?: string
 }) {
   const [chatOpen, setChatOpen] = useState(false)
+  useCommunityVersion()
+  const me = currentPerson(loadAccount())
+  const alreadyIn = me ? isPersonEnrolled(me.key, detail.activity.id) : false
   const canNativeShare = typeof navigator !== "undefined" && typeof navigator.share === "function"
   const shareLink = `${window.location.origin}${window.location.pathname}#/actividad/${activitySlug(detail.activity)}`
   const shareMessage = shareText(detail.activity, detail.detailSchedule, detail.detailPlace, shareLink)
@@ -131,6 +136,13 @@ export default function DetailPage({
       : actingFor
         ? `Anotar a ${actingFor}`
         : detail.cta
+  // Ya anotada: el botón lleva al grupo en vez de volver a anotar.
+  const mainLabel = alreadyIn
+    ? actingFor
+      ? `✓ Ya anotaste a ${actingFor} · Ver el grupo`
+      : "✓ Ya te anotaste · Ver el grupo"
+    : primaryLabel
+  const mainAction = alreadyIn ? () => setChatOpen(true) : onPrimaryAction
   const isArts = detail.activity.category === "Arte y Manualidades"
   const similar = (
     isArts ? artsSimilarActivities : defaultSimilarActivities
@@ -258,9 +270,9 @@ export default function DetailPage({
                 ? "detail-primary olive"
                 : "detail-primary"
             }
-            onClick={onPrimaryAction}
+            onClick={mainAction}
           >
-            {primaryLabel}
+            {mainLabel}
           </button>
           <CapacityFullNotice activity={detail.activity} />
           {detail.verificationAfterCta && <VerificationBadge />}

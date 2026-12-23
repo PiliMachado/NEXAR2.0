@@ -1,4 +1,11 @@
-import { activitiesOfPerson, currentPerson, fromDayKey, streakFor, type ActivityProgress } from "@/lib/community"
+import {
+  activitiesOfPerson,
+  currentPerson,
+  fromDayKey,
+  isUnderReview,
+  streakFor,
+  type ActivityProgress,
+} from "@/lib/community"
 import { type StoredAccount, firstName } from "@/lib/storage"
 import { type Activity } from "@/types"
 import useCommunityVersion from "@/components/community/useCommunityVersion"
@@ -122,7 +129,12 @@ export default function ProfileActivitiesTab({
           <ul className="community-activity-list">
             {items.map((item) => (
               <li key={item.activity.id}>
-                <button onClick={() => onOpenActivity(item.activity)}>
+                <button
+                  onClick={() => {
+                    if (!isUnderReview(item.activity.id)) onOpenActivity(item.activity)
+                  }}
+                  aria-disabled={isUnderReview(item.activity.id) || undefined}
+                >
                   <img src={item.activity.image} alt="" referrerPolicy="no-referrer" />
                   <span className="community-activity-text">
                     <small>{item.activity.category}</small>
@@ -136,7 +148,13 @@ export default function ProfileActivitiesTab({
                       </span>
                     )}
                   </span>
-                  <span className={`community-status ${item.status}`}>{statusLabels[item.status]}</span>
+                  {isUnderReview(item.activity.id) ? (
+                    <span className="community-status">
+                      En revisión: la institución la está actualizando
+                    </span>
+                  ) : (
+                    <span className={`community-status ${item.status}`}>{statusLabels[item.status]}</span>
+                  )}
                 </button>
               </li>
             ))}

@@ -196,3 +196,11 @@
     grid-template-rows: minmax(300px, 40dvh) minmax(0, 1fr);
   }
 }
+
+/* Créditos del mapa: link con zona táctil cómoda. */
+.leaflet-control-attribution a {
+  display: inline-block;
+  min-height: 44px;
+  line-height: 44px;
+  padding: 0 4px;
+}
