@@ -19,6 +19,7 @@ import {
 } from "@/lib/enrollments"
 import {
   institutionDisplayName,
+  isApproved,
   loadInstitutionActivities,
   type InstitutionActivity,
 } from "@/lib/institutionActivities"
@@ -91,7 +92,8 @@ export default function InstitutionDataPage({
   }, [])
 
   const activities = useMemo(
-    () => loadInstitutionActivities(institutionName),
+    // Solo las publicadas (aprobadas por Astur) reciben inscripciones.
+    () => loadInstitutionActivities(institutionName).filter(isApproved),
     // version: también se vuelven a leer si cambian en otra pestaña.
     [institutionName, version],
   )
