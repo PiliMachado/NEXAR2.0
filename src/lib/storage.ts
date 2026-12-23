@@ -809,7 +809,7 @@ export function deleteAccount(account: StoredAccount) {
     const owners = new Set(
       account.type === "moderator"
         ? [...seniorIds].map((id) => `persona:${id}`)
-        : ["senior:dispositivo"],
+        : [`persona:${seniorPersonId(account.email)}`, "senior:dispositivo"],
     )
     const friends = readJson("nexar:amigos")
     if (friends && typeof friends === "object" && !Array.isArray(friends)) {
@@ -822,4 +822,9 @@ export function deleteAccount(account: StoredAccount) {
   removeKey(SAVED_KEY)
   removeKey(SAVED_BY_SENIOR_KEY)
   removeKey(INTERESTS_KEY)
+}
+
+/** Id de la persona mayor de una cuenta (sirve en todos los dispositivos). */
+export function seniorPersonId(email: string) {
+  return `u-${email.trim().toLowerCase()}`
 }

@@ -16,6 +16,7 @@ import RecoverPasswordPage from "@/pages/RecoverPasswordPage"
 import { addEnrollment } from "@/lib/enrollments"
 import { recommendFor } from "@/lib/recommendations"
 import { syncInstitutionCatalog } from "@/lib/catalogSync"
+import { onCloudChange } from "@/lib/cloudSync"
 import MapModal from "@/components/MapModal"
 import RegistrationModal, {
   type PendingActivityKind,
@@ -59,6 +60,7 @@ import {
   saveSaved,
   saveSavedFor,
   registerPerson,
+  seniorPersonId,
   stashPersonSession,
   type StoredAccount,
   updateInstitutionData,
@@ -184,6 +186,16 @@ export default function App() {
       if (toastTimer.current) window.clearTimeout(toastTimer.current)
     }
   }, [])
+
+  // Llegaron actividades nuevas o aprobadas desde otro dispositivo: redibujar.
+  const [, setCloudTick] = useState(0)
+  useEffect(
+    () =>
+      onCloudChange((key) => {
+        if (key === "nexar:actividades-institucion") setCloudTick((value) => value + 1)
+      }),
+    [],
+  )
 
   // Atrás / adelante del navegador y links con hash.
   useEffect(() => {
@@ -312,9 +324,18 @@ export default function App() {
       kind,
       by,
       undefined,
-      person ? { id: person.id, name: person.name } : undefined,
+      enrollmentPerson(current),
     )
     openConsultation(companionFor(detail.activity.name, kind, current))
+  }
+
+  /** A nombre de quién queda la inscripción (persona acompañada o la persona mayor de la cuenta). */
+  function enrollmentPerson(current: StoredAccount | null) {
+    if (!current) return undefined
+    const person = activeSenior(current)
+    if (person) return { id: person.id, name: person.name }
+    if (current.type === "senior") return { id: seniorPersonId(current.email), name: current.name }
+    return undefined
   }
 
   function accountFromRegistration(data: RegistrationData): StoredAccount {
@@ -714,7 +735,7 @@ export default function App() {
               "pago",
               account?.type === "moderator" ? "moderator" : "senior",
               undefined,
-              senior ? { id: senior.id, name: senior.name } : undefined,
+              enrollmentPerson(account),
             )
             navigate({ screen: "confirmation", slug: detailSlug })
           }}

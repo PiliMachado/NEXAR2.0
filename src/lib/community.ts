@@ -2,7 +2,7 @@ import { activityDetails } from "@/activityDetails"
 import { catalogActivities } from "@/catalog"
 import { artsSimilarActivities, defaultSimilarActivities } from "@/data/similarActivities"
 import { type Enrollment, isSeatTaken, loadEnrollments } from "@/lib/enrollments"
-import { activeSenior, loadInterests, type StoredAccount } from "@/lib/storage"
+import { activeSenior, loadInterests, seniorPersonId, type StoredAccount } from "@/lib/storage"
 import { type Activity } from "@/types"
 
 /**
@@ -78,7 +78,11 @@ export const DEVICE_SENIOR_KEY = "senior:dispositivo"
 export function currentPerson(account: StoredAccount | null | undefined): CommunityPerson | null {
   if (!account?.active) return null
   if (account.type === "senior") {
-    return { key: DEVICE_SENIOR_KEY, name: account.name, interests: loadInterests() }
+    return {
+      key: `persona:${seniorPersonId(account.email)}`,
+      name: account.name,
+      interests: loadInterests(),
+    }
   }
   if (account.type === "moderator") {
     const senior = activeSenior(account)
