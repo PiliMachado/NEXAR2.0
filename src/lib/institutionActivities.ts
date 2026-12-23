@@ -2,7 +2,8 @@ import { catalogActivities, type CatalogActivity } from "@/catalog"
 import { monthNames, placeNeighborhoods } from "@/lib/activities"
 
 // Actividades que cargan las instituciones desde su panel.
-// Prototipo: se guardan en localStorage y se publican directo (sin aprobación).
+// Prototipo: se guardan en localStorage. Antes de aparecer en el sitio público
+// Astur las verifica (status "pending" → "approved" | "rejected").
 
 export const INSTITUTION_STORAGE_KEY = "nexar:actividades-institucion"
 
@@ -70,6 +71,12 @@ export type InstitutionActivityForm = {
   lon?: number
   /** Crédito de la foto si se buscó en internet o se creó con IA. */
   imageCredit?: string
+  /** Fotos del lugar (data URL JPEG, hasta 4). Solo las ve Astur para verificar. */
+  venuePhotos?: string[]
+  /** Id del video del lugar guardado en IndexedDB (ver src/lib/verification.ts). */
+  venueVideoId?: string | null
+  /** Nombre del archivo de video, para mostrarlo. */
+  venueVideoName?: string
   description: string
   /** Lo que la institución contó (audio transcripto o palabras sueltas) para redactar. */
   descriptionNotes: string
@@ -79,11 +86,69 @@ export type InstitutionActivityDetails = InstitutionActivityForm & {
   extraCategories: string[]
 }
 
-/** Actividad publicada: el tipo del catálogo + los datos extendidos en `details`. */
+/** Estado de la verificación de Astur. */
+export type VerificationStatus = "pending" | "approved" | "rejected"
+
+/** Actividad cargada: el tipo del catálogo + los datos extendidos en `details`. */
 export type InstitutionActivity = CatalogActivity & {
   details: InstitutionActivityDetails
   createdAt: string
   updatedAt: string
+  /** Sin valor = actividad anterior a la verificación: se trata como aprobada. */
+  status?: VerificationStatus
+  /** Motivo cuando Astur no la aprueba. */
+  reviewNote?: string
+  /** Cuándo la revisó Astur (ISO). */
+  reviewedAt?: string
+  /** Cuándo se envió (o reenvió) a verificar (ISO). */
+  submittedAt?: string
+}
+
+/** Estado de una actividad, con retrocompatibilidad (sin status = aprobada). */
+export function activityStatus(activity: Pick<InstitutionActivity, "status">): VerificationStatus {
+  return activity.status ?? "approved"
+}
+
+export function isApproved(activity: Pick<InstitutionActivity, "status">) {
+  return activityStatus(activity) === "approved"
+}
+
+function sameList(a: readonly unknown[] = [], b: readonly unknown[] = []) {
+  return a.length === b.length && a.every((item, index) => item === b[index])
+}
+
+/**
+ * ¿Cambió algo importante (nombre, fecha, lugar, foto o video)?
+ * Si la actividad ya estaba aprobada, vuelve a verificación.
+ */
+export function hasImportantChanges(
+  previous: InstitutionActivityForm,
+  next: InstitutionActivityForm,
+) {
+  return (
+    previous.name.trim() !== next.name.trim() ||
+    previous.kind !== next.kind ||
+    previous.date !== next.date ||
+    previous.startDate !== next.startDate ||
+    previous.endDate !== next.endDate ||
+    !sameList([...previous.days].sort(), [...next.days].sort()) ||
+    previous.startTime !== next.startTime ||
+    previous.modality !== next.modality ||
+    buildPlaceText(previous) !== buildPlaceText(next) ||
+    previous.lat !== next.lat ||
+    previous.lon !== next.lon ||
+    previous.image !== next.image ||
+    !sameList(previous.venuePhotos, next.venuePhotos) ||
+    (previous.venueVideoId ?? null) !== (next.venueVideoId ?? null)
+  )
+}
+
+/** Estado que queda al guardar: nueva, corregida o con cambios importantes → pendiente. */
+export function nextStatus(existing: InstitutionActivity | undefined, form: InstitutionActivityForm) {
+  if (!existing) return "pending" as const
+  const status = activityStatus(existing)
+  if (status !== "approved") return "pending" as const
+  return hasImportantChanges(institutionActivityToForm(existing), form) ? ("pending" as const) : status
 }
 
 export const DESCRIPTION_MAX = 300
@@ -117,6 +182,8 @@ export function emptyInstitutionForm(): InstitutionActivityForm {
     spotsMode: null,
     spots: 20,
     image: null,
+    venuePhotos: [],
+    venueVideoId: null,
     description: "",
     descriptionNotes: "",
   }
@@ -402,6 +469,8 @@ export function formToInstitutionActivity(
 ): InstitutionActivity {
   const now = new Date().toISOString()
   const [category = "", ...extraCategories] = form.categories
+  const status = nextStatus(existing, form)
+  const keepsReview = existing && status === activityStatus(existing)
   return {
     id: existing?.id ?? createInstitutionActivityId(),
     category,
@@ -419,6 +488,10 @@ export function formToInstitutionActivity(
     },
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
+    status,
+    reviewNote: keepsReview ? existing.reviewNote : undefined,
+    reviewedAt: keepsReview ? existing.reviewedAt : undefined,
+    submittedAt: keepsReview ? existing.submittedAt : now,
   }
 }
 
@@ -540,9 +613,9 @@ export function findInstitutionActivity(id: string) {
   return readAll().find((activity) => activity.id === id)
 }
 
-/** Actividades cargadas por instituciones, con el tipo del catálogo general. */
+/** Actividades aprobadas por Astur, con el tipo del catálogo general (las que ve el sitio). */
 export function institutionCatalogActivities(): CatalogActivity[] {
-  return loadInstitutionActivities().map(toCatalogActivity)
+  return loadInstitutionActivities().filter(isApproved).map(toCatalogActivity)
 }
 
 export function institutionActivityDescription(id: string): string | undefined {

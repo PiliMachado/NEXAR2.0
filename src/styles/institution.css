@@ -2156,3 +2156,261 @@ a.inst-secondary-button {
     justify-self: stretch;
   }
 }
+
+/* ---------- Verificación de Astur: estados ---------- */
+
+.inst-status-tag {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* Contraste AA sobre su fondo: ámbar oscuro, azul NEXAR y rojo de error. */
+.inst-status-tag.pending {
+  background: #FFF6E0;
+  color: #7A4D00;
+}
+
+.inst-status-tag.approved {
+  background: #E3F4FC;
+  color: #0B4F7A;
+}
+
+.inst-status-tag.rejected {
+  background: #FBECEA;
+  color: #9B3D31;
+}
+
+.inst-status-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 12px;
+}
+
+.inst-status-summary p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 16px;
+}
+
+.inst-strip.status-pending {
+  border-color: #EBCB85;
+}
+
+.inst-strip.status-rejected {
+  border-color: #E2B4AD;
+}
+
+.inst-strip-info > .inst-status-tag {
+  margin-bottom: 2px;
+}
+
+.inst-review-state {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.inst-review-state p {
+  margin: 0;
+}
+
+.inst-review-state.pending {
+  background: #FFF6E0;
+  color: #4A3500;
+}
+
+.inst-review-state.rejected {
+  background: #FBECEA;
+  color: #5E241D;
+}
+
+.inst-review-state-title {
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* Aprobadas: 4 botones en 2 × 2 en el celular. */
+.inst-strip-actions.approved .inst-primary-button {
+  grid-column: auto;
+}
+
+@media (min-width: 768px) {
+  .inst-strip-actions.approved {
+    grid-template-columns: repeat(4, auto);
+  }
+
+  .inst-strip-actions.approved .inst-primary-button {
+    order: 4;
+  }
+}
+
+@media (min-width: 1024px) {
+  .inst-strip-actions.approved {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .inst-strip-actions.approved .inst-primary-button {
+    order: 0;
+  }
+}
+
+/* Vista previa de una actividad pendiente o no aprobada */
+.inst-preview-dialog {
+  width: min(100%, 440px);
+}
+
+.inst-preview-dialog-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.inst-preview-dialog .inst-card {
+  width: 100%;
+}
+
+/* ---------- Fotos y video del lugar (formulario) ---------- */
+
+.inst-venue-media {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.inst-venue-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #D2E8F5;
+  border-radius: 18px;
+  background: #F7FBFE;
+}
+
+.inst-venue-block .inst-subtitle {
+  margin: 0;
+}
+
+.inst-venue-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.inst-venue-photos {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inst-venue-photos li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.inst-venue-photos img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  display: block;
+  border-radius: 12px;
+  object-fit: cover;
+  background: #E3F4FC;
+}
+
+.inst-venue-photos .inst-secondary-button {
+  min-height: 44px;
+  padding: 0 12px;
+}
+
+.inst-venue-video-box {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.inst-venue-video-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.inst-venue-video {
+  width: 100%;
+  max-width: 480px;
+  max-height: 320px;
+  display: block;
+  border-radius: 12px;
+  background: #263238;
+}
+
+.inst-venue-video-loading,
+.inst-venue-video-missing {
+  width: 100%;
+  max-width: 480px;
+  margin: 0;
+  padding: 16px;
+  border: 2px dashed #B9D9EC;
+  border-radius: 12px;
+  color: #4D5A62;
+  font-size: 16px;
+}
+
+.inst-review-venue-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.inst-review-venue-photos img {
+  width: 96px;
+  height: 72px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+@media (max-width: 767px) {
+  .inst-venue-buttons,
+  .inst-venue-buttons > .inst-secondary-button {
+    width: 100%;
+  }
+}
+
+/* "Sacar foto / Grabar ahora": solo en pantallas táctiles (celular, tablet). */
+@media (pointer: fine) {
+  .inst-mobile-only {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .inst-venue-photos {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

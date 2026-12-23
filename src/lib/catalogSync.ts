@@ -10,7 +10,8 @@ const addedIds = new Set<string>()
 
 /**
  * Suma al catálogo general las actividades que cargaron las instituciones
- * (guardadas en este navegador). Se modifica el arreglo en el lugar para que
+ * (guardadas en este navegador) y que Astur ya aprobó: las pendientes y las
+ * no aprobadas no se ven en el sitio público. Se modifica el arreglo en el lugar para que
  * listados, búsqueda, mapa y rutas las vean sin cambiar sus imports.
  */
 export function syncInstitutionCatalog() {

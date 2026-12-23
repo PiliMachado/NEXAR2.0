@@ -1,12 +1,33 @@
 import { forwardRef } from "react"
 import OccupancyMeter from "@/components/institution/OccupancyMeter"
 import { type Capacity } from "@/lib/enrollments"
-import { type ActivityKind, type InstitutionActivity } from "@/lib/institutionActivities"
+import {
+  activityStatus,
+  type ActivityKind,
+  type InstitutionActivity,
+  type VerificationStatus,
+} from "@/lib/institutionActivities"
 
 export const kindNames: Record<ActivityKind, string> = {
   course: "Curso",
   single: "Charla (un solo día)",
   ongoing: "Todo el año",
+}
+
+export const statusLabels: Record<VerificationStatus, { icon: string; text: string }> = {
+  pending: { icon: "⏳", text: "Pendiente de verificación de Astur" },
+  approved: { icon: "✓", text: "Verificada por Astur" },
+  rejected: { icon: "✕", text: "No aprobada" },
+}
+
+/** Etiqueta del estado de verificación (texto + ícono, nunca solo color). */
+export function StatusTag({ status }: { status: VerificationStatus }) {
+  const label = statusLabels[status]
+  return (
+    <span className={`inst-status-tag ${status}`}>
+      <span aria-hidden="true">{label.icon}</span> {label.text}
+    </span>
+  )
 }
 
 /**
@@ -21,17 +42,36 @@ const InstitutionActivityStrip = forwardRef<
     highlighted?: boolean
     /** Texto de la etiqueta cuando está resaltada. */
     highlightLabel?: string
+    /** Ver en el sitio público (solo aprobadas). */
     onView: () => void
+    /** Vista previa de la tarjeta (pendientes y no aprobadas). */
+    onPreview: () => void
+    /** Marcar asistencia (solo aprobadas). */
+    onAttendance: () => void
     onEdit: () => void
     onDelete: () => void
   }
->(function InstitutionActivityStrip({ activity, capacity, highlighted, highlightLabel = "Recién publicada", onView, onEdit, onDelete }, ref) {
+>(function InstitutionActivityStrip(
+  {
+    activity,
+    capacity,
+    highlighted,
+    highlightLabel = "Recién enviada",
+    onView,
+    onPreview,
+    onAttendance,
+    onEdit,
+    onDelete,
+  },
+  ref,
+) {
   const { details } = activity
+  const status = activityStatus(activity)
   const titleId = `strip-${activity.id}`
   return (
     <article
       ref={ref}
-      className={highlighted ? "inst-strip highlighted" : "inst-strip"}
+      className={`inst-strip status-${status}${highlighted ? " highlighted" : ""}`}
       aria-labelledby={titleId}
       tabIndex={-1}
     >
@@ -44,6 +84,7 @@ const InstitutionActivityStrip = forwardRef<
       </div>
 
       <div className="inst-strip-info">
+        <StatusTag status={status} />
         <div className="inst-strip-tags">
           {details.kind && <span className="inst-kind-tag">{kindNames[details.kind]}</span>}
           {activity.category && <span className="inst-strip-category">{activity.category}</span>}
@@ -76,16 +117,57 @@ const InstitutionActivityStrip = forwardRef<
       </div>
 
       <div className="inst-strip-occupancy">
-        <OccupancyMeter capacity={capacity} />
+        {status === "approved" ? (
+          <OccupancyMeter capacity={capacity} />
+        ) : status === "pending" ? (
+          <div className="inst-review-state pending">
+            <p className="inst-review-state-title">Esperando la revisión de Astur</p>
+            <p>Todavía no se ve en NEXAR. Te avisamos cuando esté publicada.</p>
+          </div>
+        ) : (
+          <div className="inst-review-state rejected">
+            <p className="inst-review-state-title">Astur no la aprobó</p>
+            <p>
+              <strong>Motivo:</strong> {activity.reviewNote || "Sin motivo"}
+            </p>
+          </div>
+        )}
       </div>
 
-      <div className="inst-strip-actions">
-        <button type="button" className="inst-primary-button" onClick={onView}>
-          Ver actividad
-        </button>
-        <button type="button" className="inst-secondary-button" onClick={onEdit}>
-          Editar
-        </button>
+      <div className={`inst-strip-actions ${status}`}>
+        {status === "approved" && (
+          <>
+            <button type="button" className="inst-primary-button" onClick={onView}>
+              Ver actividad
+            </button>
+            <button type="button" className="inst-secondary-button" onClick={onAttendance}>
+              Asistencia
+            </button>
+            <button type="button" className="inst-secondary-button" onClick={onEdit}>
+              Editar
+            </button>
+          </>
+        )}
+        {status === "pending" && (
+          <>
+            <button type="button" className="inst-primary-button" onClick={onPreview}>
+              Vista previa
+            </button>
+            <button type="button" className="inst-secondary-button" onClick={onEdit}>
+              Editar
+            </button>
+          </>
+        )}
+        {status === "rejected" && (
+          <>
+            <button type="button" className="inst-primary-button" onClick={onEdit}>
+              Corregir y reenviar
+            </button>
+            <button type="button" className="inst-secondary-button" onClick={onPreview}>
+              Vista previa
+            </button>
+          </>
+        )}
         <button type="button" className="inst-secondary-button danger" onClick={onDelete}>
           Eliminar
         </button>
