@@ -1,6 +1,7 @@
 import { type InputHTMLAttributes, useEffect, useRef, useState } from "react"
 import AccountTypePicker from "@/components/account/AccountTypePicker"
 import ChipGroup from "@/components/account/ChipGroup"
+import ForgotPasswordPanel from "@/components/account/ForgotPasswordPanel"
 import InstitutionCredentials from "@/components/account/InstitutionCredentials"
 import {
   SeniorLikesFields,
@@ -147,12 +148,19 @@ const intros: Record<AccountType, string> = {
     "Te pedimos estos datos. Al enviarlos, te mandamos por mail tu usuario NEXAR y una contraseña provisoria.",
 }
 
+/** Abrir el registro directo en "Ingresar" (o en "Olvidé mi contraseña"). */
+export type RegistrationInitialMode = {
+  type: AccountType
+  step: "login" | "forgot"
+}
+
 export default function RegistrationModal({
   onClose,
   onRegister,
   onLogin,
   activityName,
   activityKind,
+  initialMode,
 }: {
   onClose: () => void
   onRegister: (data: RegistrationData) => void
@@ -161,10 +169,11 @@ export default function RegistrationModal({
   activityName?: string
   /** Acción que se retoma al terminar (para el texto del botón final). */
   activityKind?: PendingActivityKind
+  initialMode?: RegistrationInitialMode
 }) {
   // En la pantalla de éxito del moderador, cerrar también termina el registro.
   const dialogRef = useDialog<HTMLFormElement>(() => closeOrFinish())
-  const [type, setType] = useState<AccountType>("senior")
+  const [type, setType] = useState<AccountType>(initialMode?.type ?? "senior")
   const [values, setValues] = useState<Record<TextField, string>>({
     fullName: "",
     phone: "",
@@ -176,7 +185,9 @@ export default function RegistrationModal({
     loginPassword: "",
     loginEmail: "",
   })
-  const [personalStep, setPersonalStep] = useState<PersonalStep>("choose")
+  const [personalStep, setPersonalStep] = useState<PersonalStep>(
+    initialMode && initialMode.type !== "institution" ? "login" : "choose",
+  )
   const [chips, setChips] = useState<Record<ChipField, string[]>>({
     interests: [],
     relationship: [],
@@ -187,10 +198,11 @@ export default function RegistrationModal({
   const modStepChanged = useRef(false)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [institutionStep, setInstitutionStep] =
-    useState<InstitutionStep>("choose")
+    useState<InstitutionStep>(initialMode?.type === "institution" ? "login" : "choose")
   const [created, setCreated] = useState<RegisteredInstitution | null>(null)
   const [loginError, setLoginError] = useState("")
-  const [showForgot, setShowForgot] = useState(false)
+  /** "Olvidé mi contraseña": reemplaza el formulario de Ingresar. */
+  const [showForgot, setShowForgot] = useState(initialMode?.step === "forgot")
   const stepChanged = useRef(false)
 
   // Al cambiar de paso, el foco va al primer elemento del paso nuevo.
@@ -320,6 +332,7 @@ export default function RegistrationModal({
     setSeniorErrors({})
     setModStep(1)
     setLoginError("")
+    setShowForgot(false)
     setPersonalStep("choose")
     if (next === "institution") setInstitutionStep("choose")
   }
@@ -472,6 +485,7 @@ export default function RegistrationModal({
   function goToPersonalStep(step: PersonalStep) {
     setErrors({})
     setLoginError("")
+    setShowForgot(false)
     setPersonalStep(step)
     window.setTimeout(() => {
       const target =
@@ -533,7 +547,9 @@ export default function RegistrationModal({
         noValidate
         onSubmit={(event) => {
           event.preventDefault()
-          if (!isInstitution && personalStep === "login") {
+          if (showForgot) {
+            return
+          } else if (!isInstitution && personalStep === "login") {
             submitPersonalLogin()
           } else if (!isInstitution && personalStep === "choose") {
             return
@@ -761,7 +777,15 @@ export default function RegistrationModal({
             </div>
           )}
 
-          {!isInstitution && personalStep === "login" && (
+          {!isInstitution && personalStep === "login" && showForgot && (
+            <ForgotPasswordPanel
+              kind="person"
+              initialValue={values.loginEmail}
+              onBack={() => goToPersonalStep("login")}
+            />
+          )}
+
+          {!isInstitution && personalStep === "login" && !showForgot && (
             <div className="registration-fields">
               <button
                 type="button"
@@ -784,9 +808,18 @@ export default function RegistrationModal({
                   {loginError}
                 </p>
               )}
-              <p className="account-notice account-notice-plain">
-                ¿No te acordás de la contraseña? En la versión final te la mandamos por mail.
-              </p>
+              <button
+                type="button"
+                className="account-link-button account-forgot-link"
+                onClick={() => {
+                  setLoginError("")
+                  setErrors({})
+                  setShowForgot(true)
+                  window.setTimeout(() => document.getElementById("forgot-identifier")?.focus(), 0)
+                }}
+              >
+                Olvidé mi contraseña
+              </button>
             </div>
           )}
 
@@ -860,7 +893,18 @@ export default function RegistrationModal({
             </>
           )}
 
-          {isInstitution && institutionStep === "login" && (
+          {isInstitution && institutionStep === "login" && showForgot && (
+            <ForgotPasswordPanel
+              kind="institution"
+              initialValue={values.nexarUser}
+              onBack={() => {
+                setShowForgot(false)
+                window.setTimeout(() => document.getElementById("registration-nexarUser")?.focus(), 0)
+              }}
+            />
+          )}
+
+          {isInstitution && institutionStep === "login" && !showForgot && (
             <>
               <button
                 type="button"
@@ -894,19 +938,16 @@ export default function RegistrationModal({
               )}
               <button
                 type="button"
-                className="account-link-button"
-                aria-expanded={showForgot}
-                onClick={() => setShowForgot((current) => !current)}
+                className="account-link-button account-forgot-link"
+                onClick={() => {
+                  setLoginError("")
+                  setErrors({})
+                  setShowForgot(true)
+                  window.setTimeout(() => document.getElementById("forgot-identifier")?.focus(), 0)
+                }}
               >
                 Olvidé mi contraseña
               </button>
-              {showForgot && (
-                <p className="account-notice" role="status">
-                  Esto es un prototipo: en la versión final te mandaríamos un
-                  mail para crear una contraseña nueva. Si recién creaste la
-                  cuenta, usá la contraseña provisoria que te mostramos.
-                </p>
-              )}
             </>
           )}
 
@@ -940,6 +981,7 @@ export default function RegistrationModal({
             </div>
           )}
           {!(isModerator && !personalChoosing) &&
+            !showForgot &&
             !(isInstitution && institutionStep === "choose") &&
             !(!isInstitution && personalStep === "choose") && (
             <button type="submit" className="registration-submit">

@@ -19,6 +19,7 @@ import { syncInstitutionCatalog } from "@/lib/catalogSync"
 import MapModal from "@/components/MapModal"
 import RegistrationModal, {
   type PendingActivityKind,
+  type RegistrationInitialMode,
 } from "@/components/RegistrationModal"
 import Toast from "@/components/Toast"
 import {
@@ -46,7 +47,10 @@ import {
 import {
   activeSenior,
   clearSavedBySenior,
+  type ContactPatch,
+  deleteAccount,
   firstName,
+  type InstitutionPatch,
   loadAccount,
   loadSaved,
   loadSavedFor,
@@ -57,6 +61,8 @@ import {
   registerPerson,
   stashPersonSession,
   type StoredAccount,
+  updateInstitutionData,
+  updatePersonContact,
 } from "@/lib/storage"
 import AboutPage from "@/pages/AboutPage"
 import ActivitiesPage from "@/pages/ActivitiesPage"
@@ -161,6 +167,8 @@ export default function App() {
   const [catalogFilters, setCatalogFilters] =
     useState<CatalogFilters>(emptyCatalogFilters)
   const [showRegistration, setShowRegistration] = useState(false)
+  /** Abrir el registro directo en Ingresar / "Olvidé mi contraseña". */
+  const [registrationMode, setRegistrationMode] = useState<RegistrationInitialMode | undefined>()
   const [pendingActivity, setPendingActivity] = useState<Activity | null>(null)
   const toastTimer = useRef<number | null>(null)
   const internalHash = useRef<string | null>(null)
@@ -518,15 +526,59 @@ export default function App() {
   function startActivityFlow() {
     if (!accountActive) {
       setPendingActivity(selectedDetail.activity)
+      setRegistrationMode(undefined)
       setShowRegistration(true)
       return
     }
     continueActivityFlow(selectedDetail)
   }
 
-  function openRegistration() {
+  function openRegistration(mode?: RegistrationInitialMode) {
     setPendingActivity(null)
+    setRegistrationMode(mode)
     setShowRegistration(true)
+  }
+
+  /* ---------- Editar y eliminar la cuenta ---------- */
+
+  function updateOwnContact(patch: ContactPatch) {
+    if (!account || account.type === "institution") return null
+    if (updatePersonContact(account, patch) === "taken") {
+      return {
+        field: "email",
+        message: "Ese correo ya lo usa otra cuenta de NEXAR. Escribí otro.",
+      }
+    }
+    setAccount({ ...account, ...patch })
+    return null
+  }
+
+  function updateOwnInstitution(patch: InstitutionPatch) {
+    if (!account || account.type !== "institution" || !account.nexarUser) return null
+    updateInstitutionData(account.nexarUser, patch)
+    setAccount({
+      ...account,
+      name: patch.responsibleName,
+      institutionName: patch.institutionName,
+      email: patch.email,
+      phone: patch.phone,
+    })
+    // Las actividades cargadas pasan a mostrar el nombre nuevo en el catálogo.
+    syncInstitutionCatalog()
+    return null
+  }
+
+  function deleteOwnAccount() {
+    if (!account) return
+    deleteAccount(account)
+    syncInstitutionCatalog()
+    setAccount(null)
+    setSaved([])
+    accountActiveRef.current = false
+    isInstitutionRef.current = false
+    navigate(HOME)
+    // navigate borra el toast: se muestra después.
+    window.setTimeout(() => showToastMessage({ message: "Tu cuenta fue eliminada." }), 0)
   }
 
   const detailSlug = activitySlug(selectedDetail.activity)
@@ -690,7 +742,10 @@ export default function App() {
       ) : screen === "recover" ? (
         <RecoverPasswordPage
           token={route.screen === "recover" ? route.token : undefined}
-          onDone={() => navigate(HOME)}
+          onDone={(mode) => {
+            navigate(HOME)
+            if (mode) openRegistration(mode)
+          }}
         />
       ) : screen === "institutionData" && account?.type === "institution" && account.institutionName ? (
         <InstitutionDataPage
@@ -726,7 +781,7 @@ export default function App() {
           account={account}
           onBack={() => navigate(HOME)}
           onProfile={() => navigate({ screen: "profile" })}
-          onCreateAccount={openRegistration}
+          onCreateAccount={() => openRegistration()}
         />
         )
       ) : (
@@ -738,7 +793,7 @@ export default function App() {
           onOpen={openDetail}
           onExplore={() => navigate({ screen: "allActivities" })}
           account={account}
-          onCreateAccount={openRegistration}
+          onCreateAccount={() => openRegistration()}
           onLogout={() => {
             if (account) stashPersonSession(account)
             clearSavedBySenior()
@@ -746,6 +801,9 @@ export default function App() {
             setSaved([])
             navigate({ screen: "home" })
           }}
+          onUpdateContact={updateOwnContact}
+          onUpdateInstitution={updateOwnInstitution}
+          onDeleteAccount={deleteOwnAccount}
           onUpdateAccount={(patch) =>
             setAccount((current) => (current ? { ...current, ...patch } : current))
           }
@@ -779,8 +837,10 @@ export default function App() {
         <RegistrationModal
           activityName={pendingActivity?.name}
           activityKind={pendingActivityKind(pendingActivity)}
+          initialMode={registrationMode}
           onClose={() => {
             setShowRegistration(false)
+            setRegistrationMode(undefined)
             setPendingActivity(null)
           }}
           onRegister={completeRegistration}

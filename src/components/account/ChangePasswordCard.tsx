@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { changeInstitutionPassword } from "@/lib/storage"
+import { changeInstitutionPassword, changePersonPassword } from "@/lib/storage"
 
 type Field = "current" | "next" | "repeat"
 type Errors = Partial<Record<Field, string>>
@@ -10,8 +10,24 @@ const labels: Record<Field, string> = {
   repeat: "Repetí la contraseña nueva",
 }
 
-/** Cambio de contraseña de la cuenta de institución (perfil). */
-export default function ChangePasswordCard({ nexarUser }: { nexarUser?: string }) {
+/**
+ * Cambio de contraseña desde el perfil: institución (usuario @nexar.com) o
+ * persona mayor / moderador (correo con el que ingresa).
+ */
+export default function ChangePasswordCard({
+  nexarUser,
+  email,
+}: {
+  nexarUser?: string
+  email?: string
+}) {
+  const isInstitution = Boolean(nexarUser)
+  function tryChange(current: string, next: string) {
+    if (nexarUser) return changeInstitutionPassword(nexarUser, current, next)
+    if (email) return changePersonPassword(email, current, next)
+    return false
+  }
+
   const [values, setValues] = useState<Record<Field, string>>({
     current: "",
     next: "",
@@ -37,7 +53,7 @@ export default function ChangePasswordCard({ nexarUser }: { nexarUser?: string }
       !nextErrors.current &&
       !nextErrors.next &&
       !nextErrors.repeat &&
-      !(nexarUser && changeInstitutionPassword(nexarUser, values.current, values.next))
+      !tryChange(values.current, values.next)
     ) {
       nextErrors.current = "La contraseña actual no es correcta."
     }
@@ -60,8 +76,9 @@ export default function ChangePasswordCard({ nexarUser }: { nexarUser?: string }
         <h2>Cambiar contraseña</h2>
       </div>
       <p>
-        Si todavía usás la contraseña provisoria, te recomendamos cambiarla por
-        una que te resulte fácil de recordar.
+        {isInstitution
+          ? "Si todavía usás la contraseña provisoria, te recomendamos cambiarla por una que te resulte fácil de recordar."
+          : "Escribí la contraseña que usás ahora y elegí una nueva de al menos 6 caracteres."}
       </p>
       <form
         noValidate
