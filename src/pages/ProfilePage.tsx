@@ -3,7 +3,14 @@ import { catalogActivities } from "@/catalog"
 import ActivityCard from "@/components/ActivityCard"
 import ListingActivityCard from "@/components/ListingActivityCard"
 import AccountTypeIcon from "@/components/account/AccountTypeIcon"
+import AccountDataForm, {
+  type AccountDataError,
+  type AccountDataField,
+} from "@/components/account/AccountDataForm"
 import ChangePasswordCard from "@/components/account/ChangePasswordCard"
+import DeleteAccountSection from "@/components/account/DeleteAccountSection"
+import ProfileActivitiesTab from "@/components/community/ProfileActivitiesTab"
+import ProfileConnectionsTab from "@/components/community/ProfileConnectionsTab"
 import {
   categoryOptions,
   dayOptions,
@@ -17,6 +24,8 @@ import {
   activeSenior,
   firstName,
   initialsOf,
+  type ContactPatch,
+  type InstitutionPatch,
   loadInterests,
   saveInterests,
   type StoredAccount,
@@ -34,6 +43,12 @@ type ProfilePageProps = {
   onLogout: () => void
   /** Cambios en la cuenta. */
   onUpdateAccount: (patch: Partial<StoredAccount>) => void
+  /** Persona mayor / moderador: editar nombre, correo y celular. */
+  onUpdateContact: (patch: ContactPatch) => AccountDataError
+  /** Institución: editar nombre, responsable, email y celular. */
+  onUpdateInstitution: (patch: InstitutionPatch) => AccountDataError
+  /** Eliminar la cuenta (los 3 tipos). */
+  onDeleteAccount: () => void
   /** Abre el panel de institución. */
   onOpenInstitutionPanel: () => void
   /** Moderador: elegir la persona activa. */
@@ -161,6 +176,86 @@ function ChipEditor({
 const asOptions = (values: string[]) =>
   values.map((value) => ({ value, label: value }))
 
+const personFields: AccountDataField[] = [
+  { name: "name", label: "Nombre y apellido", kind: "name", autoComplete: "name" },
+  {
+    name: "email",
+    label: "Correo electrónico",
+    kind: "email",
+    autoComplete: "email",
+    placeholder: "nombre@correo.com",
+  },
+  {
+    name: "phone",
+    label: "Número de celular",
+    kind: "phone",
+    autoComplete: "tel",
+    placeholder: "Ej.: 099 123 456",
+  },
+]
+
+const institutionFields: AccountDataField[] = [
+  {
+    name: "institutionName",
+    label: "Nombre de la institución o fundación",
+    kind: "name",
+    emptyMessage: "Escribí el nombre de la institución o fundación.",
+    autoComplete: "organization",
+  },
+  {
+    name: "responsibleName",
+    label: "Nombre de la persona responsable",
+    kind: "name",
+    emptyMessage: "Escribí el nombre y apellido de la persona responsable.",
+    autoComplete: "name",
+  },
+  {
+    name: "email",
+    label: "Email de contacto",
+    kind: "email",
+    autoComplete: "email",
+    placeholder: "nombre@correo.com",
+  },
+  {
+    name: "phone",
+    label: "Celular de contacto",
+    kind: "phone",
+    autoComplete: "tel",
+    placeholder: "Ej.: 099 123 456",
+  },
+]
+
+/** Botón "Editar mis datos" y aviso de guardado, para las tarjetas de datos. */
+function useEditing() {
+  const [editing, setEditing] = useState(false)
+  const [savedNotice, setSavedNotice] = useState(false)
+  return {
+    editing,
+    savedNotice,
+    start() {
+      setSavedNotice(false)
+      setEditing(true)
+    },
+    cancel() {
+      setEditing(false)
+      window.setTimeout(() => document.getElementById("edit-data-button")?.focus(), 0)
+    },
+    finish() {
+      setEditing(false)
+      setSavedNotice(true)
+      window.setTimeout(() => document.getElementById("edit-data-button")?.focus(), 0)
+    },
+  }
+}
+
+function EditDataButton({ onClick, label = "Editar mis datos" }: { onClick: () => void; label?: string }) {
+  return (
+    <button type="button" id="edit-data-button" className="account-edit-button" onClick={onClick}>
+      <span aria-hidden="true">✎</span> {label}
+    </button>
+  )
+}
+
 /** Pestañas accesibles: role="tablist", flechas para moverse entre pestañas. */
 function ProfileTabs<T extends string>({
   tabs,
@@ -265,6 +360,9 @@ export default function ProfilePage({
   account,
   onCreateAccount,
   onLogout,
+  onUpdateContact,
+  onUpdateInstitution,
+  onDeleteAccount,
   onOpenInstitutionPanel,
   onSelectSenior,
   onAddSenior,
@@ -275,6 +373,7 @@ export default function ProfilePage({
   const [activeTab, setActiveTab] = useState<TabId>("profile")
   const [selectedInterests, setSelectedInterests] =
     useState<string[]>(loadInterests)
+  const edit = useEditing()
 
   useEffect(() => saveInterests(selectedInterests), [selectedInterests])
 
@@ -381,8 +480,44 @@ export default function ProfilePage({
             <section className="about-card">
               <div className="about-title">
                 <h2>Datos de la institución</h2>
+                {!edit.editing && (
+                  <EditDataButton onClick={edit.start} label="Editar datos" />
+                )}
               </div>
-              <p>Estos son los datos que cargaste al crear la cuenta.</p>
+              {edit.editing ? (
+                <>
+                  <p>Cambiá lo que necesites y tocá “Guardar cambios”.</p>
+                  <AccountDataForm
+                    idPrefix="edit-institution"
+                    fields={institutionFields}
+                    initial={{
+                      institutionName,
+                      responsibleName: account.name,
+                      email: account.email,
+                      phone: account.phone,
+                    }}
+                    note={`El usuario para ingresar (${account.nexarUser || "@nexar.com"}) no cambia, aunque cambies el nombre de la institución.`}
+                    onCancel={edit.cancel}
+                    onSave={(values) => {
+                      const error = onUpdateInstitution({
+                        institutionName: values.institutionName,
+                        responsibleName: values.responsibleName,
+                        email: values.email,
+                        phone: values.phone,
+                      })
+                      if (!error) edit.finish()
+                      return error
+                    }}
+                  />
+                </>
+              ) : (
+              <>
+              <p>Estos son los datos de contacto que ven las personas y el equipo de NEXAR.</p>
+              {edit.savedNotice && (
+                <p className="account-success account-data-saved" role="status">
+                  ✓ Guardamos los cambios.
+                </p>
+              )}
               <div className="about-grid">
                 <span>
                   ⌂ &nbsp;Institución
@@ -408,6 +543,8 @@ export default function ProfilePage({
                   ⌘ &nbsp;Usuario NEXAR
                   <br />
                   <strong>{account.nexarUser || "Sin usuario"}</strong>
+                  <br />
+                  <small className="account-data-fixed">No se puede cambiar.</small>
                 </span>
               </div>
               <button
@@ -419,8 +556,11 @@ export default function ProfilePage({
                 Ir al panel de institución
                 <ArrowRightIcon />
               </button>
+              </>
+              )}
             </section>
             <ChangePasswordCard nexarUser={account.nexarUser} />
+            <DeleteAccountSection type="institution" onDelete={onDeleteAccount} />
           </div>
         </div>
       </main>
@@ -439,6 +579,8 @@ export default function ProfilePage({
         since={since}
         typeBadge={typeBadge}
         logoutButton={logoutButton}
+        onUpdateContact={onUpdateContact}
+        onDeleteAccount={onDeleteAccount}
         onSelectSenior={onSelectSenior}
         onAddSenior={onAddSenior}
         onEditSenior={onEditSenior}
@@ -516,8 +658,38 @@ export default function ProfilePage({
             <section className="about-card">
               <div className="about-title">
                 <h2>Mis datos</h2>
+                {activeTab === "profile" && !edit.editing && (
+                  <EditDataButton onClick={edit.start} />
+                )}
               </div>
+              {activeTab === "profile" && edit.editing ? (
+                <>
+                  <p>Cambiá lo que necesites y tocá “Guardar cambios”.</p>
+                  <AccountDataForm
+                    idPrefix="edit-senior"
+                    fields={personFields}
+                    initial={{ name: account.name, email: account.email, phone: account.phone }}
+                    note="Con el correo nuevo vas a ingresar a tu cuenta la próxima vez."
+                    onCancel={edit.cancel}
+                    onSave={(values) => {
+                      const error = onUpdateContact({
+                        name: values.name,
+                        email: values.email,
+                        phone: values.phone,
+                      })
+                      if (!error) edit.finish()
+                      return error
+                    }}
+                  />
+                </>
+              ) : (
+              <>
               <p>Estos son los datos que cargaste al crear tu cuenta.</p>
+              {edit.savedNotice && activeTab === "profile" && (
+                <p className="account-success account-data-saved" role="status">
+                  ✓ Guardamos tus datos.
+                </p>
+              )}
               <div className="about-grid">
                 <span>
                   ◉ &nbsp;Nombre
@@ -544,6 +716,8 @@ export default function ProfilePage({
                   </strong>
                 </span>
               </div>
+              </>
+              )}
               {activeTab === "about" && (
                 <div className="interest-editor">
                   <ChipEditor
@@ -561,30 +735,24 @@ export default function ProfilePage({
           )}
 
           {activeTab === "profile" && (
-            <SavedSection
-              saved={saved}
-              onToggle={onToggle}
-              onOpen={onOpen}
-              onExplore={onExplore}
-              description="Tus actividades favoritas en NEXAR."
-            />
+            <>
+              <SavedSection
+                saved={saved}
+                onToggle={onToggle}
+                onOpen={onOpen}
+                onExplore={onExplore}
+                description="Tus actividades favoritas en NEXAR."
+              />
+              <ChangePasswordCard email={account.email} />
+              <DeleteAccountSection type="senior" onDelete={onDeleteAccount} />
+            </>
           )}
 
           {activeTab === "completed" && (
-            <EmptyTab
-              title="Todavía no hay actividades realizadas"
-              text="Cuando participes en una actividad a través de NEXAR, la vas a ver acá."
-              onExplore={onExplore}
-            />
+            <ProfileActivitiesTab account={account} onOpenActivity={onOpen} />
           )}
 
-          {activeTab === "connections" && (
-            <EmptyTab
-              title="Todavía no tenés conexiones"
-              text="Las personas que conozcas en las actividades van a aparecer acá."
-              onExplore={onExplore}
-            />
-          )}
+          {activeTab === "connections" && <ProfileConnectionsTab account={account} />}
         </div>
       </div>
     </main>
@@ -641,7 +809,7 @@ function seniorSummary(senior: SeniorProfile, moderatorPhone: string) {
   return `${place} · ${contact}`
 }
 
-type SeniorTab = "enrolled" | "saved"
+type SeniorTab = "enrolled" | "saved" | "completed"
 
 function ModeratorProfile({
   account,
@@ -652,6 +820,8 @@ function ModeratorProfile({
   since,
   typeBadge,
   logoutButton,
+  onUpdateContact,
+  onDeleteAccount,
   onSelectSenior,
   onAddSenior,
   onEditSenior,
@@ -659,6 +829,8 @@ function ModeratorProfile({
   onUpdateSenior,
 }: {
   account: StoredAccount
+  onUpdateContact: (patch: ContactPatch) => AccountDataError
+  onDeleteAccount: () => void
   saved: Activity[]
   onToggle: (activity: Activity) => void
   onOpen: (activity: Activity) => void
@@ -673,6 +845,7 @@ function ModeratorProfile({
   onUpdateSenior?: (id: string, patch: Partial<SeniorProfile>) => void
 }) {
   const [tab, setTab] = useState<SeniorTab>("enrolled")
+  const edit = useEditing()
   const seniors = account.seniors ?? []
   const active = activeSenior(account)
   if (!active) return null
@@ -826,6 +999,7 @@ function ModeratorProfile({
               tabs={[
                 { id: "enrolled", label: `Anotadas (${enrolled.length})` },
                 { id: "saved", label: `Guardadas (${saved.length})` },
+                { id: "completed", label: "Realizadas" },
               ]}
               active={tab}
               onChange={setTab}
@@ -885,6 +1059,9 @@ function ModeratorProfile({
                     onExplore={onExplore}
                   />
                 ))}
+              {tab === "completed" && (
+                <ProfileActivitiesTab account={account} onOpenActivity={onOpen} />
+              )}
             </div>
           </section>
 
@@ -932,8 +1109,36 @@ function ModeratorProfile({
           <section className="about-card" style={{ marginTop: 24 }}>
             <div className="about-title">
               <h2>Tus datos de contacto</h2>
+              {!edit.editing && <EditDataButton onClick={edit.start} />}
             </div>
+            {edit.editing ? (
+              <>
+                <p>Cambiá lo que necesites y tocá “Guardar cambios”.</p>
+                <AccountDataForm
+                  idPrefix="edit-moderator"
+                  fields={personFields}
+                  initial={{ name: account.name, email: account.email, phone: account.phone }}
+                  note="Con el correo nuevo vas a ingresar a tu cuenta la próxima vez. Los datos de cada persona que acompañás se cambian con “Editar datos de…”, arriba."
+                  onCancel={edit.cancel}
+                  onSave={(values) => {
+                    const error = onUpdateContact({
+                      name: values.name,
+                      email: values.email,
+                      phone: values.phone,
+                    })
+                    if (!error) edit.finish()
+                    return error
+                  }}
+                />
+              </>
+            ) : (
+            <>
             <p>Las instituciones usan estos datos cuando la persona no atiende directamente.</p>
+            {edit.savedNotice && (
+              <p className="account-success account-data-saved" role="status">
+                ✓ Guardamos tus datos.
+              </p>
+            )}
             <div className="about-grid">
               <span>
                 ◉ &nbsp;Nombre
@@ -956,7 +1161,11 @@ function ModeratorProfile({
                 <strong>{account.email || "Sin email"}</strong>
               </span>
             </div>
+            </>
+            )}
           </section>
+          <ChangePasswordCard email={account.email} />
+          <DeleteAccountSection type="moderator" onDelete={onDeleteAccount} />
         </div>
       </div>
     </main>

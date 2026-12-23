@@ -463,3 +463,351 @@ export function loginPerson(email: string, password: string): StoredAccount | nu
   saveInterests(person.interests ?? [])
   return { ...person.account, active: true }
 }
+
+/* ---------------- Editar datos de la cuenta ---------------- */
+
+export type ContactPatch = { name: string; email: string; phone: string }
+
+/**
+ * Persona mayor o moderador: cambia nombre, correo y celular, y actualiza su
+ * registro en "nexar:usuarios" (si cambia el correo, la misma entrada pasa a
+ * usar el nuevo: nunca quedan dos). Devuelve "taken" si el correo nuevo ya
+ * es de otra cuenta.
+ */
+export function updatePersonContact(
+  account: StoredAccount,
+  patch: ContactPatch,
+): "ok" | "taken" {
+  const people = loadPeople()
+  const changingEmail = !sameEmail(account.email, patch.email)
+  if (changingEmail && people.some((item) => sameEmail(item.email, patch.email))) {
+    return "taken"
+  }
+  const next: StoredAccount = { ...account, ...patch }
+  const index = people.findIndex((item) => sameEmail(item.email, account.email))
+  if (index >= 0) {
+    people[index] = { ...people[index], email: patch.email, account: next }
+    writeJson(PEOPLE_KEY, people)
+  }
+  // Los links de recuperación pendientes siguen sirviendo con el correo nuevo.
+  if (changingEmail) {
+    writeJson(
+      RESET_KEY,
+      loadResetTokens().map((item) =>
+        item.kind === "person" && sameEmail(item.id, account.email)
+          ? { ...item, id: patch.email }
+          : item,
+      ),
+    )
+  }
+  return "ok"
+}
+
+export type InstitutionPatch = {
+  institutionName: string
+  responsibleName: string
+  email: string
+  phone: string
+}
+
+/** Lo mismo que institutionDisplayName/sameInstitution (sin importar ese módulo). */
+function normalizeInstitutionName(value: string) {
+  return value
+    .replace(/\s*·\s*Verificada\s*$/i, "")
+    .trim()
+    .toLocaleLowerCase("es")
+}
+
+const INSTITUTION_ACTIVITIES_KEY = "nexar:actividades-institucion"
+
+function readInstitutionActivities(): Record<string, unknown>[] {
+  const data = readJson(INSTITUTION_ACTIVITIES_KEY)
+  return Array.isArray(data)
+    ? data.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
+    : []
+}
+
+/**
+ * Institución: cambia nombre, responsable, email y celular en
+ * "nexar:instituciones". El usuario @nexar.com no cambia. Si cambia el
+ * nombre, las actividades que cargó pasan a mostrar el nombre nuevo.
+ */
+export function updateInstitutionData(nexarUser: string, patch: InstitutionPatch) {
+  const list = loadInstitutions()
+  const index = list.findIndex((item) => item.nexarUser === nexarUser)
+  const previousName = index >= 0 ? list[index].institutionName : ""
+  if (index >= 0) {
+    list[index] = { ...list[index], ...patch }
+    saveInstitutions(list)
+  }
+  if (
+    previousName &&
+    normalizeInstitutionName(previousName) !== normalizeInstitutionName(patch.institutionName)
+  ) {
+    const oldKey = normalizeInstitutionName(previousName)
+    writeJson(
+      INSTITUTION_ACTIVITIES_KEY,
+      readInstitutionActivities().map((activity) =>
+        isString(activity.institution) &&
+        normalizeInstitutionName(activity.institution) === oldKey
+          ? { ...activity, institution: patch.institutionName }
+          : activity,
+      ),
+    )
+  }
+  return index >= 0
+}
+
+/* ---------------- Contraseña de persona mayor y moderador ---------------- */
+
+/** Cambia la contraseña. Devuelve false si la actual no coincide. */
+export function changePersonPassword(email: string, currentPassword: string, nextPassword: string) {
+  const people = loadPeople()
+  const person = people.find(
+    (item) => sameEmail(item.email, email) && item.password === currentPassword,
+  )
+  if (!person) return false
+  person.password = nextPassword
+  writeJson(PEOPLE_KEY, people)
+  return true
+}
+
+/* ---------------- Recuperar contraseña ---------------- */
+
+/**
+ * Link para elegir una contraseña nueva (vence en 1 hora). Prototipo: el
+ * token se guarda en este navegador; en la versión final lo genera y lo
+ * manda el servidor (mail real con Firebase y WhatsApp).
+ */
+const RESET_KEY = "nexar:recuperacion"
+const RESET_DURATION_MS = 60 * 60 * 1000
+
+type ResetToken = {
+  token: string
+  kind: "person" | "institution"
+  /** Correo (persona mayor / moderador) o usuario @nexar.com (institución). */
+  id: string
+  expiresAt: string
+}
+
+function loadResetTokens(): ResetToken[] {
+  const data = readJson(RESET_KEY)
+  return Array.isArray(data)
+    ? data.filter(
+        (item): item is ResetToken =>
+          Boolean(item) &&
+          isString(item.token) &&
+          isString(item.id) &&
+          isString(item.expiresAt) &&
+          (item.kind === "person" || item.kind === "institution"),
+      )
+    : []
+}
+
+function liveResetTokens() {
+  const now = Date.now()
+  return loadResetTokens().filter((item) => new Date(item.expiresAt).getTime() > now)
+}
+
+function randomToken() {
+  const values = new Uint32Array(4)
+  try {
+    window.crypto.getRandomValues(values)
+  } catch {
+    for (let i = 0; i < values.length; i += 1) values[i] = Math.floor(Math.random() * 2 ** 32)
+  }
+  return Array.from(values, (value) => value.toString(36).padStart(7, "0")).join("")
+}
+
+/** "ana.perez@gmail.com" → "a***@gmail.com" */
+export function maskEmail(email: string) {
+  const [user, domain] = email.trim().split("@")
+  if (!user || !domain) return "tu correo"
+  return `${user[0]}***@${domain}`
+}
+
+/** "099 123 456" → "099 *** 456" */
+export function maskPhone(phone: string) {
+  const digits = phone.replace(/\D/g, "")
+  if (digits.length < 6) return ""
+  return `${digits.slice(0, 3)} *** ${digits.slice(-3)}`
+}
+
+export type ResetRequest = {
+  token: string
+  maskedEmail: string
+  maskedPhone: string
+  name: string
+}
+
+/**
+ * Pide un link para recuperar la contraseña. Devuelve null si no hay una
+ * cuenta con ese dato (la pantalla muestra un mensaje neutro igual).
+ */
+export function requestPasswordReset(
+  identifier: string,
+  kind: "person" | "institution",
+): ResetRequest | null {
+  let target: { id: string; email: string; phone: string; name: string } | null = null
+  if (kind === "institution") {
+    const user = normalizeNexarUser(identifier)
+    const institution = loadInstitutions().find((item) => item.nexarUser === user)
+    if (institution) {
+      target = {
+        id: institution.nexarUser,
+        email: institution.email,
+        phone: institution.phone,
+        name: institution.responsibleName,
+      }
+    }
+  } else {
+    const person = loadPeople().find((item) => sameEmail(item.email, identifier))
+    if (person && person.account.type !== "institution") {
+      target = {
+        id: person.email,
+        email: person.email,
+        phone: person.account.phone,
+        name: person.account.name,
+      }
+    }
+  }
+  if (!target) return null
+  const token = randomToken()
+  writeJson(RESET_KEY, [
+    // Un link nuevo reemplaza al anterior de la misma cuenta.
+    ...liveResetTokens().filter((item) => !(item.kind === kind && item.id === target.id)),
+    { token, kind, id: target.id, expiresAt: new Date(Date.now() + RESET_DURATION_MS).toISOString() },
+  ])
+  return {
+    token,
+    maskedEmail: maskEmail(target.email),
+    maskedPhone: maskPhone(target.phone),
+    name: target.name,
+  }
+}
+
+export type ResetTokenInfo = {
+  kind: "person" | "institution"
+  /** Usuario @nexar.com o correo, para mostrar en la pantalla. */
+  id: string
+  name: string
+}
+
+/** Datos del link si sigue vigente, o null si no existe o venció. */
+export function checkResetToken(token: string | undefined): ResetTokenInfo | null {
+  if (!token) return null
+  const entry = liveResetTokens().find((item) => item.token === token)
+  if (!entry) return null
+  if (entry.kind === "institution") {
+    const institution = loadInstitutions().find((item) => item.nexarUser === entry.id)
+    return institution
+      ? { kind: "institution", id: institution.nexarUser, name: institution.responsibleName }
+      : null
+  }
+  const person = loadPeople().find((item) => sameEmail(item.email, entry.id))
+  return person ? { kind: "person", id: person.email, name: person.account.name } : null
+}
+
+/** Guarda la contraseña nueva y da de baja el link. */
+export function resetPasswordWithToken(token: string, nextPassword: string) {
+  const info = checkResetToken(token)
+  if (!info) return false
+  if (info.kind === "institution") {
+    const list = loadInstitutions()
+    const index = list.findIndex((item) => item.nexarUser === info.id)
+    if (index < 0) return false
+    list[index] = { ...list[index], password: nextPassword }
+    saveInstitutions(list)
+  } else {
+    const people = loadPeople()
+    const person = people.find((item) => sameEmail(item.email, info.id))
+    if (!person) return false
+    person.password = nextPassword
+    writeJson(PEOPLE_KEY, people)
+  }
+  writeJson(
+    RESET_KEY,
+    liveResetTokens().filter((item) => item.token !== token),
+  )
+  return true
+}
+
+/* ---------------- Eliminar la cuenta ---------------- */
+
+const ENROLLMENTS_KEY = "nexar:inscripciones"
+
+function readEnrollments(): Record<string, unknown>[] {
+  const data = readJson(ENROLLMENTS_KEY)
+  return Array.isArray(data)
+    ? data.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
+    : []
+}
+
+/**
+ * Borra la cuenta de este navegador y de su registro:
+ * - persona mayor / moderador: entrada de "nexar:usuarios", guardadas,
+ *   intereses, personas acompañadas y las inscripciones hechas a nombre de
+ *   esas personas (moderador);
+ * - institución: entrada de "nexar:instituciones", sus actividades
+ *   publicadas y las inscripciones a esas actividades.
+ * En todos los casos se cierra la sesión y se dan de baja los links de
+ * recuperación pendientes.
+ */
+export function deleteAccount(account: StoredAccount) {
+  if (account.type === "institution") {
+    const user = account.nexarUser
+    const name = normalizeInstitutionName(account.institutionName || account.name)
+    if (user) saveInstitutions(loadInstitutions().filter((item) => item.nexarUser !== user))
+    const activities = readInstitutionActivities()
+    const removedIds = new Set(
+      activities
+        .filter(
+          (activity) =>
+            isString(activity.institution) &&
+            normalizeInstitutionName(activity.institution) === name,
+        )
+        .map((activity) => activity.id)
+        .filter(isString),
+    )
+    writeJson(
+      INSTITUTION_ACTIVITIES_KEY,
+      activities.filter((activity) => !(isString(activity.id) && removedIds.has(activity.id))),
+    )
+    if (removedIds.size > 0) {
+      writeJson(
+        ENROLLMENTS_KEY,
+        readEnrollments().filter(
+          (item) => !(isString(item.activityId) && removedIds.has(item.activityId)),
+        ),
+      )
+    }
+    writeJson(
+      RESET_KEY,
+      loadResetTokens().filter((item) => !(item.kind === "institution" && item.id === user)),
+    )
+  } else {
+    writeJson(
+      PEOPLE_KEY,
+      loadPeople().filter((item) => !sameEmail(item.email, account.email)),
+    )
+    const seniorIds = new Set((account.seniors ?? []).map((item) => item.id))
+    if (seniorIds.size > 0) {
+      writeJson(
+        ENROLLMENTS_KEY,
+        readEnrollments().filter(
+          (item) => !(isString(item.seniorId) && seniorIds.has(item.seniorId)),
+        ),
+      )
+    }
+    writeJson(
+      RESET_KEY,
+      loadResetTokens().filter(
+        (item) => !(item.kind === "person" && sameEmail(item.id, account.email)),
+      ),
+    )
+  }
+  removeKey(ACCOUNT_KEY)
+  removeKey(SAVED_KEY)
+  removeKey(SAVED_BY_SENIOR_KEY)
+  removeKey(INTERESTS_KEY)
+}
