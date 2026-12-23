@@ -11,6 +11,8 @@ export type Screen =
   | "confirmation"
   | "institution"
   | "institutionData"
+  | "admin"
+  | "recover"
 
 export type Activity = {
   id: string

@@ -11,6 +11,8 @@ import Header from "@/components/Header"
 import InstitutionPanelPlaceholder from "@/components/account/InstitutionPanelPlaceholder"
 import InstitutionPage from "@/pages/InstitutionPage"
 import InstitutionDataPage from "@/pages/InstitutionDataPage"
+import AdminPage from "@/pages/AdminPage"
+import RecoverPasswordPage from "@/pages/RecoverPasswordPage"
 import { addEnrollment } from "@/lib/enrollments"
 import { recommendFor } from "@/lib/recommendations"
 import { syncInstitutionCatalog } from "@/lib/catalogSync"
@@ -683,6 +685,13 @@ export default function App() {
         />
       ) : screen === "contact" ? (
         <ContactPage onBack={() => navigate(HOME)} />
+      ) : screen === "admin" ? (
+        <AdminPage />
+      ) : screen === "recover" ? (
+        <RecoverPasswordPage
+          token={route.screen === "recover" ? route.token : undefined}
+          onDone={() => navigate(HOME)}
+        />
       ) : screen === "institutionData" && account?.type === "institution" && account.institutionName ? (
         <InstitutionDataPage
           institutionName={account.institutionName}

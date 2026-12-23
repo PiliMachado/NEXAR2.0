@@ -17,6 +17,9 @@ export type Route =
   | { screen: "contact" }
   | { screen: "institution" }
   | { screen: "institutionData" }
+  | { screen: "admin" }
+  /** Link del mail / WhatsApp para elegir una contraseña nueva. */
+  | { screen: "recover"; token?: string }
 
 /** Pasa un texto a slug de URL: "Arte y Manualidades" → "arte-y-manualidades". */
 export function slugify(text: string) {
@@ -73,6 +76,11 @@ export function parseHash(hash: string): Route | null {
     }
   }
 
+  if (first === "admin" && segments.length === 1) return { screen: "admin" }
+  if (first === "recuperar" && segments.length <= 2) {
+    return second ? { screen: "recover", token: second } : { screen: "recover" }
+  }
+
   if (first === "institucion" && second === "datos" && segments.length === 2) {
     return { screen: "institutionData" }
   }
@@ -119,6 +127,10 @@ export function routeToHash(route: Route): string {
       return "#/institucion"
     case "institutionData":
       return "#/institucion/datos"
+    case "admin":
+      return "#/admin"
+    case "recover":
+      return route.token ? `#/recuperar/${route.token}` : "#/recuperar"
   }
 }
 
@@ -132,6 +144,7 @@ export function simpleRoute(screen: Screen): Route | null {
     case "contact":
     case "institution":
     case "institutionData":
+    case "admin":
       return { screen }
     case "allActivities":
       return { screen: "allActivities" }
