@@ -805,6 +805,18 @@ export function deleteAccount(account: StoredAccount) {
         (item) => !(item.kind === "person" && sameEmail(item.id, account.email)),
       ),
     )
+    // Datos de comunidad (amigos y asistencias) de esta persona o de las que acompaña.
+    const owners = new Set(
+      account.type === "moderator"
+        ? [...seniorIds].map((id) => `persona:${id}`)
+        : ["senior:dispositivo"],
+    )
+    const friends = readJson("nexar:amigos")
+    if (friends && typeof friends === "object" && !Array.isArray(friends)) {
+      const rest = { ...(friends as Record<string, unknown>) }
+      owners.forEach((owner) => delete rest[owner])
+      writeJson("nexar:amigos", rest)
+    }
   }
   removeKey(ACCOUNT_KEY)
   removeKey(SAVED_KEY)
