@@ -1,3 +1,4 @@
+import { checkAdminLogin } from "@/lib/verification"
 import { type InputHTMLAttributes, useEffect, useRef, useState } from "react"
 import AccountTypePicker from "@/components/account/AccountTypePicker"
 import ChipGroup from "@/components/account/ChipGroup"
@@ -159,6 +160,7 @@ export default function RegistrationModal({
   onClose,
   onRegister,
   onLogin,
+  onAdminLogin,
   activityName,
   activityKind,
   initialMode,
@@ -167,6 +169,8 @@ export default function RegistrationModal({
   onRegister: (data: RegistrationData) => void
   /** Persona mayor o moderador que ya tenía cuenta. */
   onLogin?: (account: StoredAccount) => void
+  /** Astur ingresa desde "Institución › Ingresar" con su usuario de administración. */
+  onAdminLogin?: () => void
   activityName?: string
   /** Acción que se retoma al terminar (para el texto del botón final). */
   activityKind?: PendingActivityKind
@@ -469,6 +473,11 @@ export default function RegistrationModal({
   }
 
   function submitLogin() {
+    // Usuario de Astur: va al panel de verificación (administración).
+    if (checkAdminLogin(values.nexarUser, values.loginPassword)) {
+      onAdminLogin?.()
+      return
+    }
     const nextErrors: FieldErrors = {}
     if (!normalizeNexarUser(values.nexarUser)) {
       nextErrors.nexarUser = "Escribí tu usuario, por ejemplo fundacionastur@nexar.com."

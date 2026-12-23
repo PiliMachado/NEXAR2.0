@@ -93,18 +93,6 @@ export default function AdminLogin({ onLogin }: { onLogin: () => void }) {
         <strong>Prototipo:</strong> usuario <code>{ADMIN_DEMO_USER}</code> · contraseña{" "}
         <code>{ADMIN_DEMO_PASSWORD}</code>
       </p>
-      <button
-        type="button"
-        className="inst-secondary-button"
-        onClick={() => {
-          setUser(ADMIN_DEMO_USER)
-          setPassword(ADMIN_DEMO_PASSWORD)
-          setError("")
-          onLogin()
-        }}
-      >
-        Entrar con los datos de prueba
-      </button>
     </section>
   )
 }

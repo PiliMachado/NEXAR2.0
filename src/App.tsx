@@ -1,3 +1,4 @@
+import { setAdminSession } from "@/lib/verification"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { activityDetails, type ActivityDetail } from "@/activityDetails"
 import { catalogActivities } from "@/catalog"
@@ -911,6 +912,13 @@ export default function App() {
           }}
           onRegister={completeRegistration}
           onLogin={loginPersonAccount}
+          onAdminLogin={() => {
+            setAdminSession(true)
+            setShowRegistration(false)
+            setRegistrationMode(undefined)
+            setPendingActivity(null)
+            navigate({ screen: "admin" })
+          }}
         />
       )}
       {showConsultation && (
