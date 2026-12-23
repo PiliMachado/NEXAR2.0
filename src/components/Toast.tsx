@@ -7,6 +7,8 @@ type ToastProps = {
   onAction?: () => void
   /** Compatibilidad con el uso anterior: equivale a onAction con "Ver mis guardados". */
   onView?: () => void
+  /** "info": aviso o advertencia (ícono "i" en vez del ✓). */
+  tone?: "success" | "info"
 }
 
 export default function Toast({
@@ -14,14 +16,15 @@ export default function Toast({
   actionLabel,
   onAction,
   onView,
+  tone = "success",
 }: ToastProps) {
   const action = onAction ?? onView
   const label = actionLabel ?? (onView ? "Ver mis guardados" : undefined)
 
   return (
     <div className="toast" role="status" aria-live="polite">
-      <span className="toast-check" aria-hidden="true">
-        ✓
+      <span className={tone === "info" ? "toast-check toast-info" : "toast-check"} aria-hidden="true">
+        {tone === "info" ? "i" : "✓"}
       </span>
       <span>{message}</span>
       {action && label && <button onClick={action}>{label}</button>}

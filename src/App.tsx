@@ -89,6 +89,7 @@ type ToastState = {
   message?: string
   actionLabel?: string
   onAction?: () => void
+  tone?: "success" | "info"
 }
 
 const HOME: Route = { screen: "home" }
@@ -237,12 +238,12 @@ export default function App() {
       setRoute(resolved)
       window.scrollTo({ top: 0, behavior: "smooth" })
       if (isMissingActivity(parsed, resolved)) {
-        window.setTimeout(() => showToastMessage({ message: MISSING_ACTIVITY_MESSAGE }), 0)
+        window.setTimeout(() => showToastMessage({ message: MISSING_ACTIVITY_MESSAGE, tone: "info" }), 0)
       }
     }
     if (missingActivityAtStart.current) {
       missingActivityAtStart.current = false
-      window.setTimeout(() => showToastMessage({ message: MISSING_ACTIVITY_MESSAGE }), 0)
+      window.setTimeout(() => showToastMessage({ message: MISSING_ACTIVITY_MESSAGE, tone: "info" }), 0)
     }
     window.addEventListener("hashchange", onHashChange)
     return () => window.removeEventListener("hashchange", onHashChange)
@@ -883,6 +884,7 @@ export default function App() {
       {toast && (
         <Toast
           message={toast.message}
+          tone={toast.tone}
           actionLabel={toast.actionLabel}
           onAction={toast.onAction}
         />

@@ -223,7 +223,9 @@ export default function AttendanceDialog({ activity, onClose }: { activity: Cata
         </>
         )}
 
-        <p className="community-muted">Se guarda al tocar. Tocá de nuevo para desmarcar.</p>
+        {!span.startsLater && (
+          <p className="community-muted">Se guarda al tocar. Tocá de nuevo para desmarcar.</p>
+        )}
         <button className="registration-submit" onClick={onClose}>
           Listo
         </button>

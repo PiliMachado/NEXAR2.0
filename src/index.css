@@ -5769,3 +5769,10 @@ button.filter-legend.open span {
     max-width: 440px;
   }
 }
+
+.toast-check.toast-info {
+  background: #fff3d6;
+  color: #7a4b00;
+  font-weight: 700;
+  font-style: italic;
+}
